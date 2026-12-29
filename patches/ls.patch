@@ -1,0 +1,41 @@
+--- a/ls/print.c
++++ b/ls/print.c
+@@ -50,7 +50,6 @@
+ #include <pwd.h>
+ #include <TargetConditionals.h>
+ #include <membership.h>
+-#include <membershipPriv.h>
+ #include <uuid/uuid.h>
+ #endif
+ 
+@@ -276,9 +275,9 @@
+ static char *
+ uuid_to_name(uuid_t *uu) 
+ {
+-	int type;
++	struct passwd *pw;
++	struct group *gr;
+ 	char *name = NULL;
+-	char *recname = NULL;
+ 	
+ #define MAXNAMETAG (MAXLOGNAME + 6) /* + strlen("group:") */
+ 	name = (char *) malloc(MAXNAMETAG);
+@@ -291,13 +290,14 @@
+ 		goto errout;
+ 	}
+ 	
+-	if (mbr_identifier_translate(ID_TYPE_UUID, *uu, sizeof(*uu), ID_TYPE_NAME, (void **) &recname, &type)) {
++	if ((pw = getpwuuid(*uu)) != NULL) {
++		snprintf(name, MAXNAMETAG, "user:%s", pw->pw_name);
++	} else if ((gr = getgruuid(*uu)) != NULL) {
++		snprintf(name, MAXNAMETAG, "group:%s", gr->gr_name);
++	} else {
+ 		goto errout;
+ 	}
+ 	
+-	snprintf(name, MAXNAMETAG, "%s:%s", (type == MBR_REC_TYPE_USER ? "user" : "group"), recname);
+-	free(recname);
+-	
+ 	return name;
+ errout:
+ 	uuid_unparse_upper(*uu, name);

@@ -1,0 +1,115 @@
+--- a/cp/cp.c
++++ b/cp/cp.c
+@@ -317,6 +317,16 @@
+ 	 */
+ 	exit (copy(argv, type, fts_options, (type == DIR_TO_DNE ? NULL :
+ 	    &to_stat)));
++}
++
++/*
++ * Before macOS 26, the kernel fails calls that pass AT_RESOLVE_BENEATH with
++ * EINVAL.  This call always fails, and checks its flags first.
++ */
++static bool
++resolve_beneath_supported(void)
++{
++	return (unlinkat(-1, "", AT_RESOLVE_BENEATH) == 0 || errno != EINVAL);
+ }
+ 
+ static int
+@@ -329,7 +339,8 @@
+ 	char *recpath = NULL, *sep;
+ 	int atflags, dne, badcp, len, level, rval;
+ 	mode_t mask, mode;
+-	bool beneath = Rflag && type != FILE_TO_FILE;
++	bool beneath = Rflag && type != FILE_TO_FILE &&
++	    resolve_beneath_supported();
+ 
+ 	/*
+ 	 * Keep an inverted copy of the umask, for use in correcting
+@@ -527,7 +538,7 @@
+ 			 */
+ 			if (curr->fts_number && pflag) {
+ 				int fd = *to.path ? -1 : to.dir;
+-				if (setfile(curr_stat, fd, true))
++				if (setfile(curr_stat, fd, beneath))
+ 					rval = 1;
+ 				if (preserve_dir_acls(curr->fts_accpath,
+ 				    to.path) != 0)
+@@ -691,7 +702,8 @@
+ 				int sd = open(curr->fts_accpath,
+ 				    O_DIRECTORY | O_SEARCH);
+ 				int dd = openat(to.dir, *to.path ? to.path : ".",
+-				    O_DIRECTORY | O_SEARCH | O_RESOLVE_BENEATH);
++				    O_DIRECTORY | O_SEARCH |
++				    (beneath ? O_RESOLVE_BENEATH : 0));
+ 				if (sd < 0 || dd < 0 ||
+ 				    fcopyfile(sd, dd, NULL, COPYFILE_XATTR) < 0) {
+ 					warn("%s: unable to copy extended attributes to %s%s",
+--- a/cp/utils.c
++++ b/cp/utils.c
+@@ -553,7 +553,46 @@
+ #endif /* __APPLE__ */
+ 	return (pflag ? setfile(p->fts_statp, -1, beneath) : 0);
+ }
++
++/*
++ * mkfifoat() and mknodat() need macOS 13.  Before that, create the file from
++ * inside its directory.
++ */
++static int
++compat_mknodat(int dd, const char *path, mode_t mode, dev_t dev)
++{
++	int cwd, ret, serrno;
+ 
++	if (__builtin_available(macOS 13.0, *)) {
++		if (S_ISFIFO(mode))
++			return (mkfifoat(dd, path, mode));
++		return (mknodat(dd, path, mode, dev));
++	}
++	cwd = -1;
++	if (dd != AT_FDCWD) {
++		if ((cwd = open(".", O_RDONLY | O_DIRECTORY)) < 0)
++			return (-1);
++		if (fchdir(dd) != 0) {
++			serrno = errno;
++			(void)close(cwd);
++			errno = serrno;
++			return (-1);
++		}
++	}
++	if (S_ISFIFO(mode))
++		ret = mkfifo(path, mode);
++	else
++		ret = mknod(path, mode, dev);
++	if (cwd >= 0) {
++		serrno = errno;
++		if (fchdir(cwd) != 0)
++			err(1, "fchdir");
++		(void)close(cwd);
++		errno = serrno;
++	}
++	return (ret);
++}
++
+ int
+ copy_fifo(struct stat *from_stat, bool dne, bool beneath)
+ {
+@@ -568,7 +607,7 @@
+ 		warn("unlink: %s%s", to.base, to.path);
+ 		return (1);
+ 	}
+-	if (mkfifoat(to.dir, to.path, from_stat->st_mode) != 0) {
++	if (compat_mknodat(to.dir, to.path, from_stat->st_mode, 0) != 0) {
+ 		warn("mkfifo: %s%s", to.base, to.path);
+ 		return (1);
+ 	}
+@@ -589,7 +628,7 @@
+ 		warn("unlink: %s%s", to.base, to.path);
+ 		return (1);
+ 	}
+-	if (mknodat(to.dir, to.path, from_stat->st_mode, from_stat->st_rdev) != 0) {
++	if (compat_mknodat(to.dir, to.path, from_stat->st_mode, from_stat->st_rdev) != 0) {
+ 		warn("mknod: %s%s", to.base, to.path);
+ 		return (1);
+ 	}

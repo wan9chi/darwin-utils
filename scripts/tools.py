@@ -1,0 +1,193 @@
+"""The tools in the binary, and how each one is compiled.
+
+Sources and defines follow the target of the same name in the project's Xcode
+project.
+"""
+
+import json
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import List, Optional
+
+ROOT = Path(__file__).resolve().parent.parent
+VENDOR = ROOT / "vendor"
+APPLE = VENDOR / "apple"
+
+
+@dataclass
+class Tool:
+    dir: Path
+    sources: List[str]
+    names: List[str]
+    flags: List[str] = field(default_factory=list)
+    # In patches/, applied to a copy of `dir`'s parent.
+    patch: Optional[str] = None
+
+
+def _apple(project, name, sources=None, names=None, flags=(), patch=None):
+    return name, Tool(
+        dir=APPLE / project / name,
+        sources=(sources or f"{name}.c").split(),
+        names=(names or name).split(),
+        flags=list(flags),
+        patch=patch,
+    )
+
+
+def _source_version(project):
+    """`199` for `text_cmds-199`: what Apple's builds call the project's version."""
+    release = json.loads((APPLE / "release.json").read_text())
+    return release["projects"][project]["tag"][len(project) + 1 :]
+
+
+TOOLS = dict(
+    [
+        _apple("adv_cmds", "stty", "cchar.c gfmt.c key.c modes.c print.c stty.c util.c"),
+        _apple("adv_cmds", "tty"),
+        _apple("file_cmds", "chmod", "chmod.c chmod_acl.c"),
+        # Its other name, chown, is in /usr/sbin.
+        _apple("file_cmds", "chown", names="chgrp"),
+        _apple("file_cmds", "cksum", "cksum.c crc.c crc32.c print.c sum1.c sum2.c", "cksum sum"),
+        _apple("file_cmds", "cp", "cp.c utils.c", patch="cp.patch"),
+        _apple("file_cmds", "dd", "args.c conv.c conv_tab.c dd.c misc.c position.c"),
+        _apple("file_cmds", "df"),
+        _apple("file_cmds", "du"),
+        _apple("file_cmds", "install", "xinstall.c"),
+        _apple("file_cmds", "ln", names="ln link"),
+        _apple("file_cmds", "ls", "cmp.c ls.c print.c util.c", flags=["-DCOLORLS"], patch="ls.patch"),
+        _apple("file_cmds", "mkdir"),
+        _apple("file_cmds", "mkfifo"),
+        _apple("file_cmds", "mknod", "mknod.c pack_dev.c", flags=["-DHAVE_NBTOOL_CONFIG_H=0"]),
+        _apple("file_cmds", "mv"),
+        _apple("file_cmds", "pathchk"),
+        _apple("file_cmds", "rm", names="rm unlink"),
+        _apple("file_cmds", "rmdir"),
+        _apple("file_cmds", "stat", names="stat readlink", flags=["-DHAVE_CONFIG_H=0"]),
+        _apple("file_cmds", "touch"),
+        _apple("file_cmds", "truncate"),
+        _apple("misc_cmds", "tsort"),
+        _apple("shell_cmds", "basename"),
+        _apple("shell_cmds", "date", "date.c vary.c"),
+        _apple("shell_cmds", "dirname"),
+        _apple("shell_cmds", "echo"),
+        _apple("shell_cmds", "env", "env.c envopts.c"),
+        _apple("shell_cmds", "expr", "expr.y", flags=["-fwrapv"]),
+        _apple("shell_cmds", "false"),
+        _apple(
+            "shell_cmds",
+            "find",
+            "find.c function.c getdate.y ls.c main.c misc.c operator.c option.c",
+        ),
+        _apple(
+            "shell_cmds",
+            "hexdump",
+            "conv.c display.c hexdump.c hexsyntax.c odsyntax.c parse.c",
+            "od",
+        ),
+        _apple("shell_cmds", "hostname"),
+        _apple("shell_cmds", "id", names="id groups whoami", flags=["-DUSE_BSM_AUDIT"], patch="id.patch"),
+        _apple("shell_cmds", "kill"),
+        _apple("shell_cmds", "logname"),
+        _apple("shell_cmds", "mktemp"),
+        _apple("shell_cmds", "nice"),
+        _apple("shell_cmds", "nohup", patch="nohup.patch"),
+        _apple("shell_cmds", "printenv"),
+        _apple("shell_cmds", "printf"),
+        _apple("shell_cmds", "pwd"),
+        _apple("shell_cmds", "realpath"),
+        _apple("shell_cmds", "seq"),
+        _apple("shell_cmds", "sleep"),
+        _apple("shell_cmds", "stdbuf"),
+        _apple("shell_cmds", "tee"),
+        _apple("shell_cmds", "test", names="test ["),
+        _apple("shell_cmds", "true"),
+        _apple("shell_cmds", "uname"),
+        _apple("shell_cmds", "users", "users.cc"),
+        _apple("shell_cmds", "who", flags=["-D_UTMPX_COMPAT", "-DSUPPORT_UTMPX"]),
+        _apple("shell_cmds", "xargs", "strnsubst.c xargs.c"),
+        _apple("shell_cmds", "yes"),
+        _apple("system_cmds", "sync"),
+        _apple(
+            "text_cmds",
+            "bintrans",
+            "apple_base64.c bintrans.c qp.c uudecode.c uuencode.c",
+            "base64",
+        ),
+        _apple("text_cmds", "cat"),
+        _apple("text_cmds", "comm"),
+        _apple("text_cmds", "csplit"),
+        _apple("text_cmds", "cut"),
+        _apple("text_cmds", "expand"),
+        _apple("text_cmds", "fmt"),
+        _apple("text_cmds", "fold"),
+        _apple(
+            "text_cmds",
+            "grep",
+            "file.c grep.c queue.c util.c",
+            "grep egrep fgrep zgrep zegrep zfgrep bzgrep bzegrep bzfgrep",
+        ),
+        _apple("text_cmds", "head"),
+        _apple("text_cmds", "join"),
+        _apple(
+            "text_cmds",
+            "md5",
+            names="md5sum sha1sum sha224sum sha256sum sha384sum sha512sum",
+        ),
+        _apple("text_cmds", "nl"),
+        _apple("text_cmds", "paste"),
+        _apple("text_cmds", "pr", "egetopt.c pr.c"),
+        _apple("text_cmds", "sed", "compile.c main.c misc.c process.c"),
+        _apple(
+            "text_cmds",
+            "sort",
+            "bwstring.c coll.c file.c mem.c radixsort.c sort.c vsort.c",
+            flags=[
+                f'-DSORT_VERSION="{_source_version("text_cmds")}"',
+                "-DWITHOUT_NLS",
+                "-DSORT_THREADS",
+            ],
+        ),
+        _apple("text_cmds", "split"),
+        _apple("text_cmds", "tail", "forward.c misc.c read.c reverse.c tail.c"),
+        _apple("text_cmds", "tr", "cmap.c cset.c str.c tr.c", patch="tr.patch"),
+        _apple("text_cmds", "unexpand"),
+        _apple("text_cmds", "uniq"),
+        _apple("text_cmds", "wc"),
+        (
+            "awk",
+            Tool(
+                dir=APPLE / "awk" / "src",
+                sources="awkgram.tab.c b.c lex.c lib.c main.c parse.c proctab.c run.c tran.c".split(),
+                names=["awk"],
+                patch="awk.patch",
+            ),
+        ),
+        (
+            "less",
+            Tool(
+                dir=APPLE / "less" / "less",
+                sources=(
+                    "brac.c ch.c charset.c cmdbuf.c command.c cvt.c decode.c edit.c evar.c"
+                    " filename.c forwback.c help.c ifile.c input.c jump.c lesskey_parse.c line.c"
+                    " linenum.c lsystem.c main.c mark.c optfunc.c option.c opttbl.c os.c output.c"
+                    " pattern.c position.c prompt.c screen.c search.c signal.c tags.c ttyin.c"
+                    " version.c xbuf.c"
+                ).split(),
+                names=["more"],
+                flags=[
+                    f"-I{APPLE / 'less'}",
+                    '-DSYSDIR="/etc"',
+                    '-DBINDIR="/usr/bin"',
+                ],
+            ),
+        ),
+    ]
+)
+
+NAMES = sorted(name for tool in TOOLS.values() for name in tool.names)
+
+# Statically linked, because macOS 11 doesn't have them.
+LIBXO_SOURCES = ["libxo.c", "xo_encoder.c", "xo_syslog.c"]
+# macOS has these two, but Apple only publishes their header with the source.
+LIBUTIL_SOURCES = ["expand_number.c", "humanize_number.c"]
+LIBMD_DIGESTS = {"md5": 16, "sha1": 20, "sha224": 28, "sha256": 32, "sha384": 48, "sha512": 64}

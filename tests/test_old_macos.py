@@ -1,0 +1,66 @@
+"""Runs the patched cp as if on macOS 11.
+
+A library makes the system calls behave as they do there: the kernel rejects
+AT_RESOLVE_BENEATH, and the functions macOS 13 added are reported as missing.
+"""
+
+import os
+import stat
+
+from support import ToolTest
+
+MACOS_11 = r"""
+    #include <errno.h>
+    #include <fcntl.h>
+    #include <stdbool.h>
+    #include <stdint.h>
+    #include <stdio.h>
+    #include <stdlib.h>
+    #include <sys/stat.h>
+    #include <unistd.h>
+
+    #define REJECT if (flags & AT_RESOLVE_BENEATH) { errno = EINVAL; return -1; }
+    static int my_unlinkat(int d, const char *p, int flags) { REJECT return unlinkat(d, p, flags); }
+    static int my_fchmodat(int d, const char *p, mode_t m, int flags) { REJECT return fchmodat(d, p, m, flags); }
+    static int my_fchownat(int d, const char *p, uid_t u, gid_t g, int flags) { REJECT return fchownat(d, p, u, g, flags); }
+    static int my_fstatat(int d, const char *p, struct stat *s, int flags) { REJECT return fstatat(d, p, s, flags); }
+    static int my_linkat(int d, const char *p, int e, const char *q, int flags) { REJECT return linkat(d, p, e, q, flags); }
+    static int my_utimensat(int d, const char *p, const struct timespec t[2], int flags) { REJECT return utimensat(d, p, t, flags); }
+
+    struct version { uint32_t platform, version; };
+    extern bool _availability_version_check(uint32_t, struct version *);
+    static bool my_check(uint32_t count, struct version *versions) {
+        for (uint32_t i = 0; i < count; i++)
+            if (versions[i].version > 0x000b0000) return false;
+        return true;
+    }
+    static int my_mkfifoat(int d, const char *p, mode_t m) { abort(); }
+    static int my_mknodat(int d, const char *p, mode_t m, dev_t v) { abort(); }
+
+    __attribute__((used, section("__DATA,__interpose"))) static struct { void *new, *old; } interpose[] = {
+        {my_unlinkat, unlinkat}, {my_fchmodat, fchmodat}, {my_fchownat, fchownat}, {my_fstatat, fstatat},
+        {my_linkat, linkat}, {my_utimensat, utimensat}, {my_check, _availability_version_check},
+        {my_mkfifoat, mkfifoat}, {my_mknodat, mknodat},
+    };
+"""
+
+
+class OldMacosTest(ToolTest):
+    def test_copies_directories(self):
+        library = self.build_library(MACOS_11)
+        self.write("from/sub/file.txt", "new\n")
+        os.symlink("file.txt", self.dir / "from/sub/link")
+        os.mkfifo(self.dir / "from/sub/fifo", 0o640)
+        os.chmod(self.dir / "from/sub", 0o750)
+        for binary in self.each_binary():
+            to = self.dir / f"to-{binary.parent.name}"
+            # The second time, everything exists and gets replaced.
+            for _ in range(2):
+                result = self.run_tool(binary, "cp", "-Rpf", "from/", str(to),
+                                       env={"DYLD_INSERT_LIBRARIES": library})
+                self.assertEqual((result.returncode, result.stderr), (0, ""))
+                self.assertEqual((to / "sub/file.txt").read_text(), "new\n")
+                self.assertEqual(os.readlink(to / "sub/link"), "file.txt")
+                self.assertEqual(stat.S_IMODE(os.stat(to / "sub").st_mode), 0o750)
+                fifo = os.lstat(to / "sub/fifo").st_mode
+                self.assertEqual((stat.S_ISFIFO(fifo), stat.S_IMODE(fifo)), (True, 0o640))

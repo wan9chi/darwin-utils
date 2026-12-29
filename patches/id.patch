@@ -1,0 +1,51 @@
+--- a/id/id.c
++++ b/id/id.c
+@@ -80,11 +80,26 @@
+ 
+ static int isgroups, iswhoami;
+ 
+-#ifdef __APPLE__
+-// SPI for 5235093
+-int32_t getgrouplist_2(const char *, gid_t, gid_t **);
+-#endif
++/*
++ * getgrouplist() into an array that is large enough for all of the groups,
++ * which can be more than NGROUPS_MAX.
++ */
++static int
++allocgrouplist(const char *name, gid_t gid, gid_t **groups)
++{
++	int ngroups, size;
+ 
++	*groups = NULL;
++	for (size = 64; size <= 1 << 20; size *= 2) {
++		if ((*groups = reallocf(*groups, sizeof(gid_t) * size)) == NULL)
++			err(1, "malloc");
++		ngroups = size;
++		if (getgrouplist(name, (int)gid, (int *)*groups, &ngroups) != -1)
++			return (ngroups);
++	}
++	return (-1);
++}
++
+ int
+ main(int argc, char *argv[])
+ {
+@@ -399,7 +414,7 @@
+ 	if (use_ggl && pw != NULL) {
+ #ifdef __APPLE__
+ 		// 5235093
+-		ngroups = getgrouplist_2(pw->pw_name, gid, &groups);
++		ngroups = allocgrouplist(pw->pw_name, gid, &groups);
+ #else
+ 		ngroups = ngroups_max;
+ 		getgrouplist(pw->pw_name, gid, groups, &ngroups);
+@@ -550,7 +565,7 @@
+ 	if (pw) {
+ #ifdef __APPLE__
+ 		// 5235093
+-		ngroups = getgrouplist_2(pw->pw_name, pw->pw_gid, &groups);
++		ngroups = allocgrouplist(pw->pw_name, pw->pw_gid, &groups);
+ #else
+ 		ngroups = ngroups_max;
+ 		(void) getgrouplist(pw->pw_name, pw->pw_gid, groups, &ngroups);

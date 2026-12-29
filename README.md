@@ -1,0 +1,53 @@
+# darwin-utils
+
+macOS's own command line tools, built from [Apple's open source releases](https://github.com/apple-oss-distributions) into one binary.
+
+macOS doesn't allow `DYLD_INSERT_LIBRARIES` for the tools in `/bin`, `/usr/bin` and `/sbin`. It does for this binary, so a program that traces file access by injecting a library can run it in their place and get the same behavior.
+
+## Usage
+
+The binary runs the tool that `argv[0]` names, or else the first argument:
+
+```sh
+ln -s darwin-utils ls && ./ls -lO
+./darwin-utils ls -lO
+```
+
+`darwin-utils --list` prints the names: the tools of macOS that uutils coreutils also has, plus `awk`, `find`, `sed`, `xargs` and the `grep` family. It needs macOS 11 or later and only links libraries that are part of it.
+
+Two tools are missing. Apple's license for `arch`, the APSL, isn't permissive, and the source of `timeout` isn't in the release the others are from.
+
+## Building
+
+With Xcode or its command line tools, for macOS 26 or later:
+
+```sh
+git submodule update --init
+python3 scripts/build.py
+python3 -m unittest discover -s tests
+```
+
+This makes `dist/<arch>-apple-darwin/darwin-utils` for both architectures. The tests compare the tools with the system's, and need macOS 26 for that part.
+
+## Sources
+
+- `vendor/apple`: the commits Apple lists for one macOS release, which `vendor/apple/release.json` names.
+- `vendor/libxo`: a library of Apple's tools. Version 1.6.0 prints what macOS does; `df` in 2.x prints `%%`.
+- `vendor/xz`: only the headers of liblzma, which macOS has but its SDK doesn't.
+- `patches`: `cp.patch` makes `cp -R` work before macOS 26. The others replace private functions of macOS, which could change in any release, with public ones. A test checks that the binary only imports public ones.
+- `compat`: stand-ins for private headers, and what the patches share.
+- `scripts/tools.py`: which files and flags make up each tool.
+
+To move to a newer macOS release, use its tag in [distribution-macOS](https://github.com/apple-oss-distributions/distribution-macOS/tags):
+
+```sh
+python3 scripts/apple_release.py update macos-265
+```
+
+Pushing a tag such as `macos-26.5-1` releases an archive for each architecture.
+
+## License
+
+This repository's own code is under the [MIT license](LICENSE). The tools and libraries keep theirs, and the patches have the license of the file they change.
+
+Everything in the binary has a permissive license. `scripts/build.py` checks each file it compiles, fails on any other license, and puts the notices in `THIRD_PARTY_NOTICES.txt` next to the binary.

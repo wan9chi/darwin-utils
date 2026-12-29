@@ -1,0 +1,46 @@
+{
+  "tag": "macos-265",
+  "release": "macOS 26.5",
+  "projects": {
+    "adv_cmds": {
+      "tag": "adv_cmds-237",
+      "commit": "6bed8737a34dbb54782a18f47dccf933a9967a12"
+    },
+    "awk": {
+      "tag": "awk-40",
+      "commit": "a958d4fe53ff6c37a17d7c0a1875fd2fc5e3ec90"
+    },
+    "file_cmds": {
+      "tag": "file_cmds-479",
+      "commit": "659a8a301e2acf0343f8b8673a154a2ca4d07084"
+    },
+    "less": {
+      "tag": "less-50",
+      "commit": "7e433f3600da2e29d802e3a791a04843485fdd87"
+    },
+    "libmd": {
+      "tag": "libmd-7",
+      "commit": "284a3c2082134e5edf694197e07c6c74f7e45768"
+    },
+    "libutil": {
+      "tag": "libutil-73",
+      "commit": "0f4264d617b0a94d8905521fa444e2aa215f0a4d"
+    },
+    "misc_cmds": {
+      "tag": "misc_cmds-45",
+      "commit": "aeb838800e90bbf8e9d1262ec8a17bc99ee6a30f"
+    },
+    "shell_cmds": {
+      "tag": "shell_cmds-329",
+      "commit": "298787009e5432c5e4c378a077f98267077e3495"
+    },
+    "system_cmds": {
+      "tag": "system_cmds-1042.120.1",
+      "commit": "15832a892bdd86cf3e3f2fde9265142f714437c8"
+    },
+    "text_cmds": {
+      "tag": "text_cmds-199",
+      "commit": "592aaf8a50aa5810ee8183df20f0ba48bb23aa7e"
+    }
+  }
+}

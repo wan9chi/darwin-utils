@@ -1,0 +1,107 @@
+"""Results that don't depend on the macOS version the tests run on."""
+
+import os
+import stat
+
+from support import ToolTest
+
+
+class ToolsTest(ToolTest):
+    def check(self, binary, *argv, stdout="", code=0, **kwargs):
+        result = self.run_tool(binary, *argv, **kwargs)
+        self.assertEqual((result.stdout, result.returncode), (stdout, code), result.stderr)
+
+    def test_text(self):
+        self.write("data.txt", "b 2\na 1\nc 3\n")
+        for binary in self.each_binary():
+            self.check(binary, "sort", "data.txt", stdout="a 1\nb 2\nc 3\n")
+            self.check(binary, "grep", "-n", "a", "data.txt", stdout="2:a 1\n")
+            self.check(binary, "egrep", "a|b", "data.txt", stdout="b 2\na 1\n")
+            self.check(binary, "fgrep", "zz", "data.txt", code=1)
+            self.check(binary, "sed", "-E", r"s/([a-z]) ([0-9])/\2\1/", "data.txt", stdout="2b\n1a\n3c\n")
+            self.check(binary, "awk", "{ s += $2 } END { print s }", "data.txt", stdout="6\n")
+            self.check(binary, "wc", "-l", "data.txt", stdout="       3 data.txt\n")
+            self.check(binary, "tail", "-r", "data.txt", stdout="c 3\na 1\nb 2\n")
+            self.check(binary, "more", "data.txt", stdout="b 2\na 1\nc 3\n")
+            self.check(binary, "tr", "a-z", "A-Z", input="abc\n", stdout="ABC\n")
+
+    def test_macos_flags(self):
+        self.write("data.txt", "x\n")
+        for binary in self.each_binary():
+            self.check(binary, "date", "-r", "0", "+%Y", stdout="1970\n")
+            self.check(binary, "date", "-j", "-v+1d", "-f", "%Y-%m-%d", "2026-02-28", "+%m-%d", stdout="03-01\n")
+            self.check(binary, "stat", "-f", "%z", "data.txt", stdout="2\n")
+            self.check(binary, "sed", "-i", "", "s/x/x/", "data.txt")
+            result = self.run_tool(binary, "mktemp", "-t", "foo", env={"TMPDIR": str(self.dir)})
+            self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_acl_names(self):
+        path = str(self.write("data.txt", "x\n"))
+        for binary in self.each_binary():
+            for entry in ["group:everyone deny delete", "user:root allow read"]:
+                self.check(binary, "chmod", "+a", entry, path)
+            listed = self.run_tool(binary, "ls", "-le", path).stdout
+            self.assertIn(": group:everyone deny delete\n", listed)
+            self.assertIn(": user:root allow read\n", listed)
+            self.check(binary, "chmod", "-N", path)
+
+    def test_equivalence_classes(self):
+        for binary in self.each_binary():
+            self.check(binary, "tr", "[=a=]", "x", input="aAb\u00e0B\n", stdout="xxbxB\n")
+            self.check(binary, "awk", '{ gsub(/[[=a=]]/, "x") } 1', input="aAb\u00e0B\n", stdout="xxbxB\n")
+            self.check(binary, "tr", "[=a=]", "x", input="aAb\n", stdout="xAb\n", env={"LC_ALL": "C"})
+
+    def test_digests(self):
+        self.write("data.txt", "x\n")
+        expected = {
+            "md5sum": "401b30e3b8b5d629635a5c613cdb7919",
+            "sha1sum": "6fcf9dfbd479ed82697fee719b9f8c610a11ff2a",
+            "sha256sum": "73cb3858a687a8494ca3323053016282f3dad39d42cf62ca4e79dda2aac7d9ac",
+        }
+        for binary in self.each_binary():
+            for name, digest in expected.items():
+                self.check(binary, name, "data.txt", stdout=f"{digest}  data.txt\n")
+
+    def test_df_percent(self):
+        # libxo 2.1 and later print two percent signs.
+        for binary in self.each_binary():
+            result = self.run_tool(binary, "df", "/")
+            self.assertRegex(result.stdout, r"\d% ")
+            self.assertNotIn("%%", result.stdout)
+
+    def test_launchers(self):
+        self.write("d/a.txt", "a\n")
+        for binary in self.each_binary():
+            self.check(binary, "xargs", "echo", "x", input="1 2\n", stdout="x 1 2\n")
+            self.check(binary, "find", "d", "-name", "*.txt", "-exec", "cat", "{}", ";", stdout="a\n")
+            self.check(binary, "env", "-i", "A=1", "/usr/bin/env", stdout="A=1\n")
+            self.check(binary, "nice", "sh", "-c", "exit 3", code=3)
+            self.check(binary, "nohup", "echo", "hi", stdout="hi\n")
+
+    def test_copies_directories(self):
+        self.write("from/sub/file.txt", "x\n")
+        os.symlink("file.txt", self.dir / "from/sub/link")
+        os.mkfifo(self.dir / "from/sub/fifo", 0o640)
+        for binary in self.each_binary():
+            to = self.dir / f"to-{binary.parent.name}"
+            self.check(binary, "cp", "-Rp", "from", str(to))
+            self.assertEqual((to / "sub/file.txt").read_text(), "x\n")
+            self.assertEqual(os.readlink(to / "sub/link"), "file.txt")
+            mode = os.lstat(to / "sub/fifo").st_mode
+            self.assertTrue(stat.S_ISFIFO(mode))
+            self.assertEqual(stat.S_IMODE(mode), 0o640)
+
+    def test_changes_files(self):
+        for binary in self.each_binary():
+            self.write("a", "x\n")
+            self.check(binary, "install", "-m", "600", "a", "b")
+            self.assertEqual(stat.S_IMODE(os.stat(self.dir / "b").st_mode), 0o600)
+            self.check(binary, "mv", "b", "c")
+            self.check(binary, "ln", "-sf", "c", "d")
+            self.check(binary, "readlink", "d", stdout="c\n")
+            self.check(binary, "mkdir", "-p", "e/f")
+            self.check(binary, "touch", "e/f/g")
+            self.check(binary, "chmod", "755", "c")
+            self.check(binary, "unlink", "d")
+            self.check(binary, "rm", "-rf", "a", "c", "e")
+            self.assertEqual(os.listdir(self.dir), [])

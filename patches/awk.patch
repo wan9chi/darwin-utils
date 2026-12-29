@@ -1,0 +1,39 @@
+--- a/src/b.c
++++ b/src/b.c
+@@ -48,8 +48,7 @@
+ #define ELEAF	case EMPTYRE:		/* empty string in regexp */
+ #define UNARY	case STAR: case PLUS: case QUEST:
+ 
+-/* Private libc function - see collate.h */
+-void __collate_lookup_l(wchar_t *, int *, int *, int *, locale_t);
++#include "primary_weight.h"
+ 
+ /* encoding in tree Nodes:
+ 	leaf (CCL, NCCL, CHAR, DOT, FINAL, ALL, EMPTYRE):
+@@ -1261,25 +1260,16 @@
+ 
+ 			if (*prestr == '=' && prestr[1] == ']') {
+ 				wchar_t wc2;
+-				int prim1, prim2, sec1, sec2, len;
+ 
+-				len = 1;
+ 				prestr += 2;
+-
+-				__collate_lookup_l(&collate_elem, &len, &prim1, &sec1, LC_GLOBAL_LOCALE);
+-				DPRINTF("collate_elem: 0x%x p: %d s:%d\n", collate_elem, prim1, sec1);
+ 
+ 				/* Lookup all ISO wide characters (0 -> 255) for primary weights */
+ 				/* FUTURE: like ranges (a-z) we should just store collate_elem and perform lookups in member() */
+ 				for (wc2 = 1; wc2 < UCHAR_MAX; wc2++) {
+ 					if (!wcadjbuf(&buf, &bufc, bp-buf+1, 100, &bp, "relex2"))
+ 						FATAL("out of space for reg expr %.10s...", lastre);
+-
+-					len = 1;
+-					__collate_lookup_l(&wc2, &len, &prim2, &sec2, LC_GLOBAL_LOCALE);
+ 
+-					DPRINTF("compare_char: (0x%x) p: %d s:%d\n", wc2, prim2, sec2);
+-					if (prim1 == prim2) {
++					if (same_primary_weight(collate_elem, wc2)) {
+ 						DPRINTF("                -> Primary weights match @ %p\n", bp);
+ 						if (wc2 == L'\\') {
+ 							*bp++ = wc2;
