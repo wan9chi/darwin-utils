@@ -1,0 +1,74 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to release, such as 0.1.0. The tag gets a "v" in front.
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency: release
+
+jobs:
+  # Before the slow part.
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          if [ "$GITHUB_REF" != refs/heads/main ]; then
+            echo "::error::Releases are made from main, not $GITHUB_REF_NAME."
+            exit 1
+          fi
+          if ! [[ $VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::The version has to look like 0.1.0."
+            exit 1
+          fi
+          tags=$(gh api --paginate "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/v$VERSION" --jq '.[].ref')
+          if grep -qxF "refs/tags/v$VERSION" <<< "$tags"; then
+            echo "::error::v$VERSION already exists."
+            exit 1
+          fi
+
+  ci:
+    needs: check
+    uses: ./.github/workflows/ci.yml
+    with:
+      version: ${{ inputs.version }}
+
+  release:
+    needs: ci
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: archives
+          path: archives
+      # Also creates the tag.
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          macos=$(jq -r .release vendor/apple/release.json)
+          cd archives
+          {
+            echo "Built from the sources of $macos. Runs on macOS 11 and later."
+            echo
+            echo "$(wc -l < darwin-utils-*-tools.txt) tools:"
+            echo '```'; fmt -w 80 darwin-utils-*-tools.txt; echo '```'
+            echo "SHA-256:"
+            echo '```'; sha256sum darwin-utils-*; echo '```'
+          } > ../notes.md
+          gh release create "v$VERSION" darwin-utils-* --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title "v$VERSION" --notes-file ../notes.md

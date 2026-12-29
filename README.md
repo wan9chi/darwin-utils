@@ -44,7 +44,9 @@ To move to a newer macOS release, use its tag in [distribution-macOS](https://gi
 python3 scripts/apple_release.py update macos-265
 ```
 
-Pushing a tag such as `macos-26.5-1` releases an archive for each architecture, and a list of the tools' names.
+## Releasing
+
+Run the [Release workflow](https://github.com/wan9chi/darwin-utils/actions/workflows/release.yml) with a version such as `0.1.0`. It builds and tests `main`, creates the tag `v0.1.0`, and releases an archive for each architecture and a list of the tools' names. The versions are our own; the release notes say which macOS the sources are from.
 
 ## License
 
