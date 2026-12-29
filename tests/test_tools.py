@@ -1,10 +1,12 @@
 """Results that don't depend on the macOS version the tests run on."""
 
+import binascii
 import os
 import stat
+import subprocess
 import zipfile
 
-from support import ToolTest
+from support import ROOT, ToolTest
 
 
 class ToolsTest(ToolTest):
@@ -120,6 +122,50 @@ class ToolsTest(ToolTest):
             self.check(binary, "unzip", "-q", name, "-d", binary.parent.name)
             self.assertEqual((self.dir / binary.parent.name / "in/a.txt").read_text(), "a\n" * 100)
             self.assertEqual(os.readlink(self.dir / binary.parent.name / "in/link"), "a.txt")
+
+    def test_archives_tar(self):
+        path = self.write("in/a.txt", "a\n" * 100)
+        self.write("plain/a.txt", "a\n")
+        # Otherwise the entry below would keep Python from deleting the files.
+        self.addCleanup(subprocess.run, ["chmod", "-RN", self.dir], check=True)
+        for command in (["chmod", "+a", "everyone deny delete", path], ["chflags", "hidden", path],
+                        ["xattr", "-w", "user.test", "value", path], ["touch", "-t", "202601010000", path]):
+            subprocess.run(command, check=True)
+        # Longer than a path may be, so tar changes the directory on the way.
+        deep = "/".join(["deep" * 50] * 6)
+        for binary in self.each_binary():
+            to = self.dir / binary.parent.name
+            to.mkdir()
+            for option in ("-z", "-j", "-J", "--format=cpio"):
+                name = f"{to.name}{option}.tar"
+                self.check(binary, "tar", "-cf", name, option, "in")
+                listed = self.run_tool(binary, "tar", "-tf", name).stdout
+                self.assertIn(listed, ("in/\nin/a.txt\n", "in\nin/a.txt\n"))
+            self.check(binary, "tar", "-xpf", f"{to.name}-z.tar", "-C", str(to))
+            for tool in (["ls", "-lOe"], ["xattr", "-p", "user.test"], ["cat"]):
+                expected, actual = (
+                    subprocess.run([*tool, "a.txt"], cwd=cwd, check=True, stdout=subprocess.PIPE).stdout
+                    for cwd in (self.dir / "in", to / "in"))
+                self.assertEqual(actual, expected)
+            self.check(binary, "tar", "-cf", f"{to.name}.tar", "--no-mac-metadata",
+                       "-s", f",^plain,{deep},", "plain/a.txt")
+            self.check(binary, "tar", "-xf", f"{to.name}.tar", "-C", str(to))
+            self.check(binary, "tar", "-xOf", f"{to.name}.tar", stdout="a\n")
+            self.check(binary, "find", to.name, "-path", "*deep/a.txt", "-exec", "echo", "found", ";",
+                       stdout="found\n")
+
+    def test_extracts_rar_to_stdout(self):
+        """Used to go on with gigabytes of zeros."""
+        test = ROOT / "vendor/apple/libarchive/libarchive/libarchive/test/test_read_format_rar5_symlink.rar.uu"
+        lines = test.read_bytes().splitlines()
+        encoded = lines[lines.index(next(l for l in lines if l.startswith(b"begin "))) + 1 : -1]
+        archive = self.dir / "test.rar"
+        archive.write_bytes(b"".join(binascii.a2b_uu(line) for line in encoded))
+        for binary in self.each_binary():
+            result = subprocess.run(
+                ["/bin/sh", "-c", '"$0" tar -xOf "$1" 2>/dev/null | head -c 100', binary, archive],
+                stdout=subprocess.PIPE, timeout=30)
+            self.assertEqual(result.stdout, b"1234\n")
 
     def test_moves_directories_to_another_volume(self):
         """mv runs /bin/cp and /bin/rm for that, which fspy replaces too."""

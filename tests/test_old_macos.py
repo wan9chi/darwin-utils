@@ -100,3 +100,22 @@ class OldMacosTest(ToolTest):
                 self.assertEqual((result.returncode, result.stderr), (0, ""))
                 self.assertEqual((self.dir / name / "in/sub/file.txt").read_text(), "new\n")
                 self.assertEqual(os.readlink(self.dir / name / "in/link"), "sub/file.txt")
+
+    def test_extracts_tar(self):
+        library = self.build_library(MACOS_11)
+        self.write("in/sub/file.txt", "new\n")
+        os.symlink("sub/file.txt", self.dir / "in/link")
+        os.mkfifo(self.dir / "in/sub/fifo", 0o640)
+        for binary in self.each_binary():
+            to = self.dir / binary.parent.name
+            to.mkdir()
+            env = {"DYLD_INSERT_LIBRARIES": library}
+            result = self.run_tool(binary, "tar", "-cf", f"{to}.tar", "--no-mac-metadata", "in", env=env)
+            self.assertEqual((result.returncode, result.stderr), (0, ""))
+            for _ in range(2):
+                result = self.run_tool(binary, "tar", "-xpf", f"{to}.tar", "-C", str(to), env=env)
+                self.assertEqual((result.returncode, result.stderr), (0, ""))
+                self.assertEqual((to / "in/sub/file.txt").read_text(), "new\n")
+                self.assertEqual(os.readlink(to / "in/link"), "sub/file.txt")
+                fifo = os.lstat(to / "in/sub/fifo").st_mode
+                self.assertEqual((stat.S_ISFIFO(fifo), stat.S_IMODE(fifo)), (True, 0o640))

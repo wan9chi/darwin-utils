@@ -4,13 +4,15 @@ import gzip
 import io
 import os
 import stat
+import tarfile
 import unittest
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
 
 from support import MACOS, ToolTest, system_path
 
-# stat prints when a file last changed, which differs between two copies.
+# stat prints when a file last changed, which differs between two copies. So do
+# tar's archives if they have extended attributes, or are in a few formats.
 COMMANDS = """
 [ 1 -eq 1 ]
 awk {n+=length($0)}END{print(n,toupper($1))} data.txt
@@ -108,6 +110,36 @@ stty -a
 sum data.txt
 sync
 tail -n +2 data.txt
+tar -cf out.tar --no-xattrs tree data.txt
+tar -cvf out.tar --no-xattrs --exclude sub -C tree . -C .. data.txt
+tar -czf out.tar.gz --no-xattrs --options gzip:!timestamp tree data.txt
+tar -cjf out.tar.bz2 --no-xattrs tree
+tar -cJf out.tar.xz --no-xattrs tree
+tar -cf - --lzma --no-xattrs tree
+tar -cZf - --no-xattrs tree
+tar -cf - --uuencode --no-xattrs tree
+tar -cf - --format ustar --uid 0 --gid 0 --uname u --gname g tree
+tar -cf - --format gnutar -s ,tree,new, tree
+tar -cf - --format cpio tree
+tar -cf - --format newc @data.tar
+tar -cf - --format zip tree
+tar -cf - --format 7zip @data.tar
+tar -cf - --format shar tree
+tar -cf - --format mtree --options mtree:all tree
+tar -cf - @data.tar
+tar -rf data.tar @data.zip
+tar -tf data.tar
+tar -tvf data.zip
+tar -xvf data.tar
+tar -xpkf data.tar --strip-components 1
+tar -xf data.tar -C tree d/x.txt
+tar -xOf data.tar d/x.txt
+tar -x --hfsCompression -f data.tar
+tar -xf data.zip
+tar -xf data.txt
+tar -xf nonexistent
+tar -c
+bsdtar -tf data.tar --fast-read d/x.txt
 tee copy.txt
 test -f data.txt
 touch -t 202601010000 data.txt
@@ -166,7 +198,30 @@ def _zip():
     return data.getvalue()
 
 
-ZIP = _zip()
+def _tar():
+    """An archive with every kind of file that doesn't take root to extract."""
+    data = io.BytesIO()
+    with tarfile.open(fileobj=data, mode="w", format=tarfile.PAX_FORMAT) as archive:
+        for name, kind, mode, content in [
+            ("d", tarfile.DIRTYPE, 0o750, ""),
+            ("d/x.txt", tarfile.REGTYPE, 0o640, "x\n" * 100),
+            ("d/link", tarfile.SYMTYPE, 0o755, "x.txt"),
+            ("d/hard", tarfile.LNKTYPE, 0o640, "d/x.txt"),
+            ("d/fifo", tarfile.FIFOTYPE, 0o600, ""),
+            ("d/\u00e9/" + "long" * 50, tarfile.REGTYPE, 0o600, "e\n"),
+            ("../up.txt", tarfile.REGTYPE, 0o644, "up\n"),
+        ]:
+            info = tarfile.TarInfo(name)
+            info.type, info.mode, info.mtime = kind, mode, 1_700_000_000.5
+            if kind == tarfile.REGTYPE:
+                info.size = len(content)
+            else:
+                info.linkname = content
+            archive.addfile(info, io.BytesIO(content.encode()))
+    return data.getvalue()
+
+
+ZIP, TAR = _zip(), _tar()
 
 
 @unittest.skipIf(MACOS < 26, "the tools are from macOS 26.5")
@@ -185,6 +240,7 @@ class ParityTest(ToolTest):
             "tree/\u00e9.txt": b"v3\n" * 100,
             "tree/sub/y.txt": b"hi\n",
             "data.zip": ZIP,
+            "data.tar": TAR,
         }
         for name, content in files.items():
             (directory / name).parent.mkdir(parents=True, exist_ok=True)

@@ -14,6 +14,10 @@
 	path = vendor/apple/less
 	url = https://github.com/apple-oss-distributions/less
 	shallow = true
+[submodule "apple/libarchive"]
+	path = vendor/apple/libarchive
+	url = https://github.com/apple-oss-distributions/libarchive
+	shallow = true
 [submodule "apple/libmd"]
 	path = vendor/apple/libmd
 	url = https://github.com/apple-oss-distributions/libmd
@@ -38,6 +42,10 @@
 	path = vendor/apple/text_cmds
 	url = https://github.com/apple-oss-distributions/text_cmds
 	shallow = true
+[submodule "apple/zip"]
+	path = vendor/apple/zip
+	url = https://github.com/apple-oss-distributions/zip
+	shallow = true
 [submodule "libxo"]
 	path = vendor/libxo
 	url = https://github.com/Juniper/libxo
@@ -45,8 +53,4 @@
 [submodule "xz"]
 	path = vendor/xz
 	url = https://github.com/tukaani-project/xz
-	shallow = true
-[submodule "apple/zip"]
-	path = vendor/apple/zip
-	url = https://github.com/apple-oss-distributions/zip
 	shallow = true

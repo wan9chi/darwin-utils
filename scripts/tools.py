@@ -5,6 +5,7 @@ project.
 """
 
 import json
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import List, Optional
@@ -34,11 +35,23 @@ def _apple(project, name, sources=None, names=None, flags=(), patch=None):
     )
 
 
+def _include(header):
+    """Includes a header of ours ahead of a tool's source."""
+    return f"-include{ROOT / 'compat' / header}"
+
+
 def _source_version(project):
     """`199` for `text_cmds-199`: what Apple's builds call the project's version."""
     release = json.loads((APPLE / "release.json").read_text())
     return release["projects"][project]["tag"][len(project) + 1 :]
 
+
+# Its tar is the only tool that uses it, and macOS lacks the header.
+LIBARCHIVE_SOURCES = sorted(
+    f"libarchive/{path.name}"
+    for path in (APPLE / "libarchive" / "libarchive" / "libarchive").glob("*.c")
+    if not re.search(r"windows|freebsd|linux|sunos|_mac\.c|_hooks\.c|_check_entitlement\.c", path.name)
+)
 
 TOOLS = dict(
     [
@@ -48,7 +61,7 @@ TOOLS = dict(
         # Its other name, chown, is in /usr/sbin.
         _apple("file_cmds", "chown", names="chgrp"),
         _apple("file_cmds", "cksum", "cksum.c crc.c crc32.c print.c sum1.c sum2.c", "cksum sum"),
-        _apple("file_cmds", "cp", "cp.c utils.c", patch="cp.patch"),
+        _apple("file_cmds", "cp", "cp.c utils.c", flags=[_include("mknodat.h")], patch="cp.patch"),
         _apple("file_cmds", "dd", "args.c conv.c conv_tab.c dd.c misc.c position.c"),
         _apple("file_cmds", "df"),
         _apple("file_cmds", "du"),
@@ -182,6 +195,39 @@ TOOLS = dict(
             ),
         ),
         (
+            "tar",
+            Tool(
+                dir=APPLE / "libarchive" / "libarchive",
+                sources=(
+                    "tar/creation_set.c tar/bsdtar.c tar/cmdline.c tar/read.c tar/subst.c tar/util.c"
+                    " tar/write.c libarchive_fe/err.c libarchive_fe/passphrase.c"
+                    " libarchive_fe/line_reader.c"
+                ).split()
+                + LIBARCHIVE_SOURCES,
+                names=["tar", "bsdtar"],
+                flags=[
+                    '-DPLATFORM_CONFIG_H="config.h"',
+                    f"-I{APPLE / 'libarchive'}",
+                    f"-I{APPLE / 'libarchive' / 'libarchive' / 'libarchive'}",
+                    f"-I{APPLE / 'libarchive' / 'libarchive' / 'libarchive_fe'}",
+                    "-iwithsysroot/usr/include/libxml2",
+                    # These two headers of Apple's guard against a second
+                    # inclusion. As if they were already included, tar has no
+                    # quarantine support, and doesn't ask its entitlements,
+                    # which it doesn't have, for the formats it may read.
+                    "-DARCHIVE_MAC_H",
+                    "-Darchive_check_entitlement_h",
+                    "-Darchive_allow_entitlement_format(name)=1",
+                    "-Darchive_allow_entitlement_filter(name)=1",
+                    "-Darchive_entitlement_cleanup()=((void)0)",
+                    # `tar -xO` pads its output up to an offset that some
+                    # formats leave unset at the end of a file.
+                    "-ftrivial-auto-var-init=zero",
+                    _include("mknodat.h"),
+                ],
+            ),
+        ),
+        (
             # Without the flags that zip's configure would add for a feature
             # that Apple's build lacks, such as Unicode names in archives.
             "zip",
@@ -209,7 +255,7 @@ TOOLS = dict(
                     "-DUNIX",
                     "-DBSD",
                     "-DLARGE_FILE_SUPPORT",
-                    f"-include{ROOT / 'compat' / 'resolve_beneath.h'}",
+                    _include("resolve_beneath.h"),
                 ],
             ),
         ),

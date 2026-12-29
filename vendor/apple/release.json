@@ -18,6 +18,10 @@
       "tag": "less-50",
       "commit": "7e433f3600da2e29d802e3a791a04843485fdd87"
     },
+    "libarchive": {
+      "tag": "libarchive-167.120.3",
+      "commit": "bd801c53e444038cf4bfed8318033e3b5cbce341"
+    },
     "libmd": {
       "tag": "libmd-7",
       "commit": "284a3c2082134e5edf694197e07c6c74f7e45768"

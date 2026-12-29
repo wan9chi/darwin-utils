@@ -1,6 +1,5 @@
 """What the binary is linked with, and how it picks a tool."""
 
-import os
 import re
 import subprocess
 import sys
@@ -16,21 +15,20 @@ SYSTEM_LIBRARIES = {
     "/usr/lib/libSystem.B.dylib",
     "/usr/lib/libbz2.1.0.dylib",
     "/usr/lib/libc++.1.dylib",
+    "/usr/lib/libiconv.2.dylib",
     "/usr/lib/liblzma.5.dylib",
     "/usr/lib/libncurses.5.4.dylib",
+    "/usr/lib/libxml2.2.dylib",
     "/usr/lib/libz.1.dylib",
 }
 # Newer than macOS 11, so the code that calls them has to check first. And what
 # that check itself imports, which depends on the version of Xcode.
 GUARDED_IMPORTS = {"__availability_version_check", "_dispatch_once_f", "_mkfifoat", "_mknodat"}
 
-# Not in the SDK's headers, but not private either: what the compiler and linker
-# use by themselves, and functions that xz documents. The SDK can link its
-# library, which macOS has, but lacks the headers.
+# What the compiler and linker use by themselves.
 UNDECLARED_IMPORTS = {
     "___bzero", "___chkstk_darwin", "____chkstk_darwin", "___stack_chk_fail", "___stack_chk_guard",
     "__availability_version_check", "dyld_stub_binder",
-    "_lzma_alone_decoder", "_lzma_code", "_lzma_stream_decoder",
 }
 
 
@@ -52,13 +50,13 @@ class BinaryTest(ToolTest):
     def test_imports_only_public_symbols(self):
         """Undocumented ones could change or disappear in any macOS."""
         include = Path(output("xcrun", "--sdk", "macosx", "--show-sdk-path").strip(), "usr/include")
+        # macOS has xz's library, but the SDK lacks its headers.
+        xz = ROOT / "vendor/xz/src/liblzma/api"
         declared = set()
-        for directory, _, files in os.walk(include):
-            for file in files:
-                if file.endswith(".h"):
-                    text = Path(directory, file).read_text(errors="replace")
-                    text = re.sub(r"/\*.*?\*/|//[^\n]*", " ", text, flags=re.DOTALL)
-                    declared.update(re.findall(r"\w+", text))
+        for header in [*include.rglob("*.h"), *xz.rglob("*.h")]:
+            text = header.read_text(errors="replace")
+            text = re.sub(r"/\*.*?\*/|//[^\n]*", " ", text, flags=re.DOTALL)
+            declared.update(re.findall(r"\w+", text))
         for binary in ALL_BINARIES:
             with self.subTest(binary=binary.parent.name):
                 imports = re.findall(r"external (\S+) \(from (\S+)\)", output("nm", "-m", "-u", binary))
