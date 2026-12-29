@@ -51,10 +51,8 @@ class BinaryTest(ToolTest):
     def test_imports_only_public_symbols(self):
         """Undocumented ones could change or disappear in any macOS."""
         include = Path(output("xcrun", "--sdk", "macosx", "--show-sdk-path").strip(), "usr/include")
-        # macOS has xz's library, but the SDK lacks its headers.
-        xz = ROOT / "vendor/xz/src/liblzma/api"
         declared = set()
-        for header in [*include.rglob("*.h"), *xz.rglob("*.h")]:
+        for header in include.rglob("*.h"):
             text = header.read_text(errors="replace")
             text = re.sub(r"/\*.*?\*/|//[^\n]*", " ", text, flags=re.DOTALL)
             declared.update(re.findall(r"\w+", text))
@@ -66,6 +64,9 @@ class BinaryTest(ToolTest):
                     symbol for symbol, library in imports
                     # Without suffixes such as $INODE64. libc++ is C++'s own.
                     if library != "libc++" and symbol.split("$")[0][1:] not in declared
+                    # macOS has xz's library, but the SDK lacks its headers. They
+                    # declare every function with this prefix that it exports.
+                    and not (library == "liblzma" and symbol.startswith("_lzma_"))
                     # What the headers turn calls such as strcpy() into.
                     and not re.fullmatch(r"___\w+_chk", symbol)
                 }

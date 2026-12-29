@@ -1,12 +1,19 @@
 """Results that don't depend on the macOS version the tests run on."""
 
-import binascii
+import base64
 import os
 import stat
 import subprocess
 import zipfile
 
-from support import ROOT, ToolTest
+from support import ToolTest
+
+# libarchive's test_read_format_rar5_symlink.rar
+RAR = """
+UmFyIRoHAQAzkrXlCgEFBgAFAQGAgACEvYyuHgIChQAGhQCkgwI4jbdcIReTfYBAAQhmaWxlLnR4dDEyMzQKYxpT
+OS0CAw0ABgjtwwJXjbdcAAAAAIBAAQtzeW1saW5rLnR4dAwFAQAIZmlsZS50eHSOuvx1JAIDCAAGA+3DAkmWt1wA
+AAAAgEABB2RpcmxpbmsHBQEBA2RpcqP/f8YXAgIABwDtgwFGlrdcAAAAAIAAAQNkaXIdd1ZRAwUEAA==
+"""
 
 
 class ToolsTest(ToolTest):
@@ -156,11 +163,8 @@ class ToolsTest(ToolTest):
 
     def test_extracts_rar_to_stdout(self):
         """Used to go on with gigabytes of zeros."""
-        test = ROOT / "vendor/apple/libarchive/libarchive/libarchive/test/test_read_format_rar5_symlink.rar.uu"
-        lines = test.read_bytes().splitlines()
-        encoded = lines[lines.index(next(l for l in lines if l.startswith(b"begin "))) + 1 : -1]
         archive = self.dir / "test.rar"
-        archive.write_bytes(b"".join(binascii.a2b_uu(line) for line in encoded))
+        archive.write_bytes(base64.b64decode(RAR))
         for binary in self.each_binary():
             result = subprocess.run(
                 ["/bin/sh", "-c", '"$0" tar -xOf "$1" 2>/dev/null | head -c 100', binary, archive],
