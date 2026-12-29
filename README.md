@@ -27,7 +27,7 @@ python3 scripts/build.py
 python3 -m unittest discover -s tests
 ```
 
-This makes `dist/<arch>-apple-darwin/darwin-utils` for both architectures. The tests compare the tools with the system's, and need macOS 26 for that part.
+This makes `dist/<arch>/darwin-utils` for both architectures. The tests compare the tools with the system's, and need macOS 26 for that part.
 
 ## Sources
 
@@ -51,7 +51,7 @@ Run the [Release workflow](https://github.com/wan9chi/darwin-utils/actions/workf
 GitHub attests that the archives come from this workflow. To check one:
 
 ```sh
-gh attestation verify darwin-utils-0.1.0-aarch64-apple-darwin.tar.gz --repo wan9chi/darwin-utils
+gh attestation verify darwin-utils-0.1.1-arm64.tar.gz --repo wan9chi/darwin-utils
 ```
 
 ## License

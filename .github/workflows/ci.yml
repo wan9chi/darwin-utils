@@ -30,9 +30,10 @@ jobs:
           VERSION: ${{ inputs.version || 'dev' }}
         run: |
           mkdir archives
-          for dir in dist/*; do
-            tar --no-xattrs --uid 0 --gid 0 -C dist -czf \
-              "archives/darwin-utils-$VERSION-${dir##*/}.tar.gz" "${dir##*/}"
+          for arch in arm64 x86_64; do
+            name=darwin-utils-$VERSION-$arch
+            mv "dist/$arch" "$name"
+            tar --no-xattrs --uid 0 --gid 0 -czf "archives/$name.tar.gz" "$name"
           done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

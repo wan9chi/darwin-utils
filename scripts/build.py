@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds dist/<arch>-apple-darwin/darwin-utils for each architecture.
+"""Builds dist/<arch>/darwin-utils for each architecture.
 
 Each tool is a program with its own main() and global names that clash with
 other tools'. So each is linked into one object file (`ld -r`) that exports only
@@ -20,8 +20,7 @@ from tools import APPLE, LIBMD_DIGESTS, LIBUTIL_SOURCES, LIBXO_SOURCES, NAMES, R
 BUILD = ROOT / "build"
 DIST = ROOT / "dist"
 MACOS_MIN = "11.0"
-# The names Rust uses in target triples, and the ones clang does.
-ARCHS = {"aarch64": "arm64", "x86_64": "x86_64"}
+ARCHS = ["arm64", "x86_64"]
 LIBRARIES = ["-lncurses", "-lz", "-lbz2", "-llzma", "-lc++"]
 
 COMPILE_FLAGS = [
@@ -56,8 +55,8 @@ class Build:
     def __init__(self, arch):
         self.dir = BUILD / arch
         self.dir.mkdir(parents=True, exist_ok=True)
-        self.target = ["-arch", ARCHS[arch], f"-mmacosx-version-min={MACOS_MIN}"]
-        self.output = DIST / f"{arch}-apple-darwin" / "darwin-utils"
+        self.target = ["-arch", arch, f"-mmacosx-version-min={MACOS_MIN}"]
+        self.output = DIST / arch / "darwin-utils"
         self.inputs = set()
         self.generated = set()
 
