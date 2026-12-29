@@ -24,6 +24,7 @@ PERMISSIVE = (
     r"|may distribute under the terms of either the gnu general public license or the less license"
     r"|you may do whatever you want with this file"
     r"|can be used freely for any purpose"
+    r"|the info-zip license also may be found at"  # the project's LICENSE
 )
 # The advertising clause of the 4-clause BSD license. Berkeley withdrew its own
 # in 1999: https://ipira.berkeley.edu/sites/default/files/2023-05/README.Impt_.License.Change_.txt
@@ -104,6 +105,7 @@ def notices(paths):
     for path in (
         "vendor/apple/awk/src/LICENSE",
         "vendor/apple/less/less/LICENSE",
+        "vendor/apple/zip/zip/zip30/LICENSE",
         "vendor/libxo/Copyright",
         "vendor/xz/COPYING.0BSD",
     ):

@@ -181,6 +181,20 @@ TOOLS = dict(
                 ],
             ),
         ),
+        (
+            # Without the flags that zip's configure would add for a feature
+            # that Apple's build lacks, such as Unicode names in archives.
+            "zip",
+            Tool(
+                dir=APPLE / "zip" / "zip" / "zip30",
+                sources=(
+                    "zip.c zipfile.c zipup.c fileio.c util.c globals.c crypt.c ttyio.c unix/unix.c"
+                    " crc32.c zbz2err.c deflate.c trees.c"
+                ).split(),
+                names=["zip"],
+                flags=["-DUNIX", "-DLARGE_FILE_SUPPORT", "-DHAVE_DIRENT_H", "-DHAVE_TERMIOS_H"],
+            ),
+        ),
     ]
 )
 

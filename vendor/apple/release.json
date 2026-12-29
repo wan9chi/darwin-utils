@@ -41,6 +41,10 @@
     "text_cmds": {
       "tag": "text_cmds-199",
       "commit": "592aaf8a50aa5810ee8183df20f0ba48bb23aa7e"
+    },
+    "zip": {
+      "tag": "zip-33",
+      "commit": "c8d52ed44169a71e362af3814988685aa39ee7b4"
     }
   }
 }

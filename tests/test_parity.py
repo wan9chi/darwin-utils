@@ -125,6 +125,11 @@ who
 whoami
 xargs -n1 echo
 zgrep v data.txt.gz
+zip -r out.zip . -x *.gz
+zip -T -m out.zip data.txt
+zip -0 -y -q -j - tree/x.txt data.txt
+zip out.zip nonexistent
+zip -h2
 """.strip().splitlines()
 
 
@@ -141,6 +146,7 @@ class ParityTest(ToolTest):
             "letters.txt": "aAbB \u00e0\u00c9 sS\n".encode(),
             "data.txt.gz": gzip.compress(b"b v1\na v2\n", mtime=0),
             "tree/x.txt": b"v2\n",
+            "tree/\u00e9.txt": b"v3\n" * 100,
             "tree/sub/y.txt": b"hi\n",
         }
         for name, content in files.items():

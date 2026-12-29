@@ -46,3 +46,7 @@
 	path = vendor/xz
 	url = https://github.com/tukaani-project/xz
 	shallow = true
+[submodule "apple/zip"]
+	path = vendor/apple/zip
+	url = https://github.com/apple-oss-distributions/zip
+	shallow = true

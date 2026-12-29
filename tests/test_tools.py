@@ -2,6 +2,7 @@
 
 import os
 import stat
+import zipfile
 
 from support import ToolTest
 
@@ -105,6 +106,17 @@ class ToolsTest(ToolTest):
             self.check(binary, "unlink", "d")
             self.check(binary, "rm", "-rf", "a", "c", "e")
             self.assertEqual(os.listdir(self.dir), [])
+
+    def test_archives_zip(self):
+        self.write("in/a.txt", "a\n" * 100)
+        os.symlink("a.txt", self.dir / "in/link")
+        for binary in self.each_binary():
+            name = f"{binary.parent.name}.zip"
+            self.check(binary, "zip", "-qry", name, "in")
+            with zipfile.ZipFile(self.dir / name) as archive:
+                self.assertEqual(sorted(archive.namelist()), ["in/", "in/a.txt", "in/link"])
+                self.assertEqual(archive.read("in/a.txt"), b"a\n" * 100)
+                self.assertEqual(archive.read("in/link"), b"a.txt")
 
     def test_moves_directories_to_another_volume(self):
         """mv runs /bin/cp and /bin/rm for that, which fspy replaces too."""
