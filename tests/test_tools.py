@@ -71,6 +71,7 @@ class ToolsTest(ToolTest):
         for binary in self.each_binary():
             for name, digest in expected.items():
                 self.check(binary, name, "data.txt", stdout=f"{digest}  data.txt\n")
+                self.check(binary, name[:-3], "-q", "data.txt", stdout=f"{digest}\n")
 
     def test_df_percent(self):
         # libxo 2.1 and later print two percent signs.

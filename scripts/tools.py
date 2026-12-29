@@ -144,7 +144,10 @@ TOOLS = dict(
         _apple(
             "text_cmds",
             "md5",
-            names="md5sum sha1sum sha224sum sha256sum sha384sum sha512sum",
+            names=(
+                "md5 sha1 sha224 sha256 sha384 sha512"
+                " md5sum sha1sum sha224sum sha256sum sha384sum sha512sum"
+            ),
         ),
         _apple("text_cmds", "nl"),
         _apple("text_cmds", "paste"),

@@ -74,6 +74,12 @@ ls -G tree
 ls -lde /Users/Shared /Library
 ls -len tree
 ls nonexistent
+md5 data.txt data2.txt
+md5 -q -s hello
+md5 -r data.txt
+md5 -x
+md5 -c 0123 data.txt
+md5 nonexistent
 md5sum data.txt
 mkdir -pv new/dir
 mkfifo -m 600 fifo
@@ -108,10 +114,15 @@ rsync --help
 sed -n $p data.txt
 sed --help
 seq -s, 1 5
+sha1 -p
 sha1sum data.txt
+sha224 data.txt
 sha224sum data.txt
+sha256 data.txt
 sha256sum --tag data.txt
+sha384 data.txt
 sha384sum data.txt
+sha512 -qr data.txt
 sha512sum data.txt
 sleep 0
 sort -k2 -r data.txt
