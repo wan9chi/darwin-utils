@@ -105,6 +105,7 @@ def notices(paths):
     for path in (
         "vendor/apple/awk/src/LICENSE",
         "vendor/apple/less/less/LICENSE",
+        "vendor/apple/zip/unzip/unzip60/LICENSE",
         "vendor/apple/zip/zip/zip30/LICENSE",
         "vendor/libxo/Copyright",
         "vendor/xz/COPYING.0BSD",

@@ -1,8 +1,11 @@
 """Compares with the tools of the macOS the tests run on."""
 
 import gzip
+import io
 import os
+import stat
 import unittest
+import zipfile
 from concurrent.futures import ThreadPoolExecutor
 
 from support import MACOS, ToolTest, system_path
@@ -119,6 +122,13 @@ uname -srnv
 unexpand -a data.txt
 uniq -c data.txt
 unlink data.txt
+unzip -o data.zip
+unzip data.zip d/* -d new
+unzip -l data.zip
+unzip -p data.zip d/x.txt
+unzip -t data.zip
+unzip -Z data.zip
+unzip data.txt
 users
 wc data.txt data2.txt
 who
@@ -130,7 +140,33 @@ zip -T -m out.zip data.txt
 zip -0 -y -q -j - tree/x.txt data.txt
 zip out.zip nonexistent
 zip -h2
+zipinfo -v data.zip
 """.strip().splitlines()
+
+
+def _zip():
+    """An archive with every kind of file that zip stores.
+
+    Without links that point outside of it, which macOS 27's unzip refuses.
+    """
+    data = io.BytesIO()
+    with zipfile.ZipFile(data, "w") as archive:
+        for name, mode, content in [
+            ("d/", stat.S_IFDIR | 0o750, b""),
+            ("d/x.txt", stat.S_IFREG | 0o640, b"x\n" * 100),
+            ("d/link", stat.S_IFLNK | 0o755, b"x.txt"),
+            ("d/\u00e9.txt", stat.S_IFREG | 0o600, b"e\n"),
+            ("../up.txt", stat.S_IFREG | 0o644, b"up\n"),
+        ]:
+            info = zipfile.ZipInfo(name, (2023, 11, 14, 22, 13, 20))
+            info.create_system = 3
+            info.external_attr = mode << 16
+            info.compress_type = zipfile.ZIP_DEFLATED if len(content) > 10 else zipfile.ZIP_STORED
+            archive.writestr(info, content)
+    return data.getvalue()
+
+
+ZIP = _zip()
 
 
 @unittest.skipIf(MACOS < 26, "the tools are from macOS 26.5")
@@ -148,6 +184,7 @@ class ParityTest(ToolTest):
             "tree/x.txt": b"v2\n",
             "tree/\u00e9.txt": b"v3\n" * 100,
             "tree/sub/y.txt": b"hi\n",
+            "data.zip": ZIP,
         }
         for name, content in files.items():
             (directory / name).parent.mkdir(parents=True, exist_ok=True)

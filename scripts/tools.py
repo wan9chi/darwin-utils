@@ -195,6 +195,24 @@ TOOLS = dict(
                 flags=["-DUNIX", "-DLARGE_FILE_SUPPORT", "-DHAVE_DIRENT_H", "-DHAVE_TERMIOS_H"],
             ),
         ),
+        (
+            "unzip",
+            Tool(
+                dir=APPLE / "zip" / "unzip" / "unzip60",
+                sources=(
+                    "unzip.c crc32.c crypt.c envargs.c explode.c extract.c fileio.c globals.c"
+                    " inflate.c list.c match.c process.c ttyio.c ubz2err.c unreduce.c unshrink.c"
+                    " zipinfo.c unix/unix.c"
+                ).split(),
+                names=["unzip", "zipinfo"],
+                flags=[
+                    "-DUNIX",
+                    "-DBSD",
+                    "-DLARGE_FILE_SUPPORT",
+                    f"-include{ROOT / 'compat' / 'resolve_beneath.h'}",
+                ],
+            ),
+        ),
     ]
 )
 

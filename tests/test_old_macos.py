@@ -1,4 +1,4 @@
-"""Runs the patched cp, date and split as if on macOS 11.
+"""Runs the tools that we adapted to older versions as if on macOS 11.
 
 A library makes the system calls behave as they do there: the kernel rejects
 AT_RESOLVE_BENEATH, and the functions macOS 13 added are reported as missing.
@@ -84,3 +84,19 @@ class OldMacosTest(ToolTest):
                 self.assertEqual(stat.S_IMODE(os.stat(to / "sub").st_mode), 0o750)
                 fifo = os.lstat(to / "sub/fifo").st_mode
                 self.assertEqual((stat.S_ISFIFO(fifo), stat.S_IMODE(fifo)), (True, 0o640))
+
+    def test_extracts_zip(self):
+        library = self.build_library(MACOS_11)
+        self.write("in/sub/file.txt", "new\n")
+        os.symlink("sub/file.txt", self.dir / "in/link")
+        for binary in self.each_binary():
+            name = binary.parent.name
+            env = {"DYLD_INSERT_LIBRARIES": library}
+            result = self.run_tool(binary, "zip", "-qry", f"{name}.zip", "in", env=env)
+            self.assertEqual((result.returncode, result.stderr), (0, ""))
+            # The second time, everything exists and gets replaced.
+            for option in ("-q", "-qo"):
+                result = self.run_tool(binary, "unzip", option, f"{name}.zip", "-d", name, env=env)
+                self.assertEqual((result.returncode, result.stderr), (0, ""))
+                self.assertEqual((self.dir / name / "in/sub/file.txt").read_text(), "new\n")
+                self.assertEqual(os.readlink(self.dir / name / "in/link"), "sub/file.txt")

@@ -117,6 +117,9 @@ class ToolsTest(ToolTest):
                 self.assertEqual(sorted(archive.namelist()), ["in/", "in/a.txt", "in/link"])
                 self.assertEqual(archive.read("in/a.txt"), b"a\n" * 100)
                 self.assertEqual(archive.read("in/link"), b"a.txt")
+            self.check(binary, "unzip", "-q", name, "-d", binary.parent.name)
+            self.assertEqual((self.dir / binary.parent.name / "in/a.txt").read_text(), "a\n" * 100)
+            self.assertEqual(os.readlink(self.dir / binary.parent.name / "in/link"), "a.txt")
 
     def test_moves_directories_to_another_volume(self):
         """mv runs /bin/cp and /bin/rm for that, which fspy replaces too."""
