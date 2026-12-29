@@ -31,6 +31,7 @@ jobs:
             tar --no-xattrs --uid 0 --gid 0 -C dist -czf \
               "archives/darwin-utils-$version-${dir##*/}.tar.gz" "${dir##*/}"
           done
+          dist/aarch64-apple-darwin/darwin-utils --list > "archives/darwin-utils-$version-tools.txt"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: archives
@@ -73,6 +74,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cd archives
-          { echo '```'; sha256sum *.tar.gz; echo '```'; } > ../notes.md
-          gh release create "$GITHUB_REF_NAME" *.tar.gz --repo "$GITHUB_REPOSITORY" \
+          {
+            echo "$(wc -l < *-tools.txt) tools:"
+            echo '```'; fmt -w 80 *-tools.txt; echo '```'
+            echo "SHA-256:"
+            echo '```'; sha256sum *; echo '```'
+          } > ../notes.md
+          gh release create "$GITHUB_REF_NAME" * --repo "$GITHUB_REPOSITORY" \
             --verify-tag --title "$GITHUB_REF_NAME" --notes-file ../notes.md
