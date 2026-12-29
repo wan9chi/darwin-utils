@@ -147,7 +147,7 @@ tar -cf - --format ustar --uid 0 --gid 0 --uname u --gname g tree
 tar -cf - --format gnutar -s ,tree,new, tree
 tar -cf - --format cpio tree
 tar -cf - --format newc @data.tar
-tar -cf - --format zip tree
+tar -cf - --format zip @data.zip
 tar -cf - --format 7zip @data.tar
 tar -cf - --format shar tree
 tar -cf - --format mtree --options mtree:all tree
