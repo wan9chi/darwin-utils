@@ -34,7 +34,6 @@ jobs:
             tar --no-xattrs --uid 0 --gid 0 -C dist -czf \
               "archives/darwin-utils-$VERSION-${dir##*/}.tar.gz" "${dir##*/}"
           done
-          dist/aarch64-apple-darwin/darwin-utils --list > "archives/darwin-utils-$VERSION-tools.txt"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: archives

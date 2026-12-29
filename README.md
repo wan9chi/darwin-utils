@@ -46,7 +46,13 @@ python3 scripts/apple_release.py update macos-265
 
 ## Releasing
 
-Run the [Release workflow](https://github.com/wan9chi/darwin-utils/actions/workflows/release.yml) with a version such as `0.1.0`. It builds and tests `main`, creates the tag `v0.1.0`, and releases an archive for each architecture and a list of the tools' names. The versions are our own; the release notes say which macOS the sources are from.
+Run the [Release workflow](https://github.com/wan9chi/darwin-utils/actions/workflows/release.yml) with a version such as `0.1.0`. It builds and tests `main`, creates the tag `v0.1.0`, and releases an archive for each architecture. The versions are our own; the release notes say which macOS the sources are from, and list the tools.
+
+GitHub attests that the archives come from this workflow. To check one:
+
+```sh
+gh attestation verify darwin-utils-0.1.0-aarch64-apple-darwin.tar.gz --repo wan9chi/darwin-utils
+```
 
 ## License
 

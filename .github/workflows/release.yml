@@ -47,6 +47,9 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      # For the attestation.
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -55,20 +58,25 @@ jobs:
         with:
           name: archives
           path: archives
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: archives/*.tar.gz
       # Also creates the tag.
       - env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ inputs.version }}
         run: |
           macos=$(jq -r .release vendor/apple/release.json)
+          # A test checks that the binary has exactly these.
+          tools=$(PYTHONPATH=scripts python3 -c 'from tools import NAMES; print(*NAMES, sep="\n")')
           cd archives
           {
             echo "Built from the sources of $macos. Runs on macOS 11 and later."
             echo
-            echo "$(wc -l < darwin-utils-*-tools.txt) tools:"
-            echo '```'; fmt -w 80 darwin-utils-*-tools.txt; echo '```'
+            echo "$(wc -l <<< "$tools") tools:"
+            echo '```'; fmt -w 80 <<< "$tools"; echo '```'
             echo "SHA-256:"
-            echo '```'; sha256sum darwin-utils-*; echo '```'
+            echo '```'; sha256sum darwin-utils-*.tar.gz; echo '```'
           } > ../notes.md
-          gh release create "v$VERSION" darwin-utils-* --repo "$GITHUB_REPOSITORY" \
+          gh release create "v$VERSION" darwin-utils-*.tar.gz --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" --title "v$VERSION" --notes-file ../notes.md
