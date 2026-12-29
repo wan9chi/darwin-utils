@@ -70,8 +70,9 @@ jobs:
           tools=$(PYTHONPATH=scripts python3 -c 'from tools import NAMES; print(*NAMES, sep="\n")')
           cd archives
           {
+            echo "## Tools"
             echo '```'; fmt -w 80 <<< "$tools"; echo '```'
-            echo "SHA-256:"
+            echo "## SHA-256"
             echo '```'; sha256sum darwin-utils-*.tar.gz; echo '```'
           } > ../notes.md
           gh release create "v$VERSION" darwin-utils-*.tar.gz --repo "$GITHUB_REPOSITORY" \
