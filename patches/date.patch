@@ -1,0 +1,20 @@
+--- a/date/date.c
++++ b/date/date.c
+@@ -51,6 +51,7 @@
+ #define COMPAT_MODE(a,b) (1)
+ #endif /* __APPLE__ */
+ 
++#include "getopt_optional.h"
+ #include "vary.h"
+ 
+ #ifndef	TM_YEAR_BASE
+@@ -113,7 +114,8 @@
+ 	Iflag = jflag = Rflag = 0;
+ 	ts.tv_sec = 0;
+ 	ts.tv_nsec = 0;
+-	while ((ch = getopt(argc, argv, "f:I::jnRr:uv:z:")) != -1)
++	/* Not getopt(), which only knows `::` since macOS 13. */
++	while ((ch = getopt_optional(argc, argv, "f:I::jnRr:uv:z:")) != -1)
+ 		switch((char)ch) {
+ 		case 'f':
+ 			fmt = optarg;

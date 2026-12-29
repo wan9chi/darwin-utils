@@ -59,6 +59,7 @@ class Build:
         self.target = ["-arch", ARCHS[arch], f"-mmacosx-version-min={MACOS_MIN}"]
         self.output = DIST / f"{arch}-apple-darwin" / "darwin-utils"
         self.inputs = set()
+        self.generated = set()
 
     def compile(self, source, output, flags=()):
         """Compiles one file, and records the files of ours it includes."""
@@ -92,6 +93,7 @@ class Build:
                 generated = out / f"{path.stem}.c"
                 run("yacc", "-d", "-o", generated, path)
                 self.inputs.add(path)
+                self.generated.add(generated)
                 path = generated
             objects.append(self.compile(path, out / f"{path.stem}.o",
                                         [*tool.flags, f"-I{source_dir}", f"-I{out}"]))
@@ -132,7 +134,8 @@ class Build:
 
     def check_licenses(self):
         ours = [p for p in self.inputs if VENDOR in p.parents or "patched" in p.parts]
-        problems = [f"{licenses.key(p)}: {why}" for p in sorted(ours)
+        # yacc copies its own code into what it generates.
+        problems = [f"{licenses.key(p)}: {why}" for p in sorted([*ours, *self.generated])
                     for why in [licenses.problem(p)] if why]
         if problems:
             raise SystemExit("not permissively licensed:\n  " + "\n  ".join(problems))

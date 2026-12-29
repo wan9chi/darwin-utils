@@ -31,7 +31,7 @@
  wint_t
  next(STR *s)
  {
-@@ -253,49 +238,12 @@
+@@ -253,49 +238,13 @@
       * characters within the first NCHARS_SB entries of the
       * collation table
       */
@@ -72,6 +72,7 @@
 -                s->equiv[p++] = i;
 -            }
 +    for (p = 1, i = 1; i < NCHARS_SB; i++) {
++        /* In place of the private __collate_lookup_l(). */
 +        if (same_primary_weight(s->equiv[0], i)) {
 +            s->equiv[p++] = i;
          }

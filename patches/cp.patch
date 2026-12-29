@@ -27,16 +27,17 @@
  
  	/*
  	 * Keep an inverted copy of the umask, for use in correcting
-@@ -527,7 +538,7 @@
+@@ -527,7 +538,8 @@
  			 */
  			if (curr->fts_number && pflag) {
  				int fd = *to.path ? -1 : to.dir;
 -				if (setfile(curr_stat, fd, true))
++				/* Apple passes true, which needs macOS 26. */
 +				if (setfile(curr_stat, fd, beneath))
  					rval = 1;
  				if (preserve_dir_acls(curr->fts_accpath,
  				    to.path) != 0)
-@@ -691,7 +702,8 @@
+@@ -691,7 +703,8 @@
  				int sd = open(curr->fts_accpath,
  				    O_DIRECTORY | O_SEARCH);
  				int dd = openat(to.dir, *to.path ? to.path : ".",

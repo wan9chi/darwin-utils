@@ -1,7 +1,10 @@
 /*
  * Runs the tool that argv[0] names, so the binary works through links or an
- * exec that keeps the original argv[0]. Otherwise argv[1] names the tool.
+ * exec that keeps the original argv[0]. Under its own name, argv[1] does.
  */
+#include <limits.h>
+#include <mach-o/dyld.h>
+#include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -24,11 +27,32 @@ compare(const void *name, const void *tool)
 	return (strcmp(name, ((const struct tool *)tool)->name));
 }
 
+static const char *
+last_component(const char *path)
+{
+	const char *slash = strrchr(path, '/');
+
+	return (slash != NULL ? slash + 1 : path);
+}
+
+/*
+ * If argv[0] is neither a tool nor this, a caller made it up, and argv[1] is
+ * an argument for a tool we can't know: running that as a tool could do harm.
+ */
+static bool
+is_own_name(const char *name)
+{
+	char path[PATH_MAX];
+	uint32_t size = sizeof(path);
+
+	return (_NSGetExecutablePath(path, &size) == 0 &&
+	    strcmp(last_component(path), name) == 0);
+}
+
 static void
 run(int argc, char **argv, char **envp)
 {
-	const char *slash = strrchr(argv[0], '/');
-	const char *name = slash != NULL ? slash + 1 : argv[0];
+	const char *name = last_component(argv[0]);
 	const struct tool *tool =
 	    bsearch(name, tools, NTOOLS, sizeof(tools[0]), compare);
 
@@ -43,7 +67,9 @@ main(int argc, char **argv, char **envp)
 {
 	if (argc > 0)
 		run(argc, argv, envp);
-	if (argc > 1) {
+	if (argc > 0 && !is_own_name(last_component(argv[0]))) {
+		fprintf(stderr, "darwin-utils: unknown tool '%s'\n", argv[0]);
+	} else if (argc > 1) {
 		if (strcmp(argv[1], "--list") == 0) {
 			for (size_t i = 0; i < NTOOLS; i++)
 				puts(tools[i].name);

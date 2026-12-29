@@ -20,11 +20,16 @@
  	
  #define MAXNAMETAG (MAXLOGNAME + 6) /* + strlen("group:") */
  	name = (char *) malloc(MAXNAMETAG);
-@@ -291,13 +290,14 @@
+@@ -291,12 +290,18 @@
  		goto errout;
  	}
  	
 -	if (mbr_identifier_translate(ID_TYPE_UUID, *uu, sizeof(*uu), ID_TYPE_NAME, (void **) &recname, &type)) {
++	/*
++	 * In place of the private mbr_identifier_translate().  Not
++	 * mbr_uuid_to_id(): it computes the ID from UUIDs that look like they
++	 * contain it, which is wrong for some of the system's groups.
++	 */
 +	if ((pw = getpwuuid(*uu)) != NULL) {
 +		snprintf(name, MAXNAMETAG, "user:%s", pw->pw_name);
 +	} else if ((gr = getgruuid(*uu)) != NULL) {
@@ -32,10 +37,9 @@
 +	} else {
  		goto errout;
  	}
- 	
+-	
 -	snprintf(name, MAXNAMETAG, "%s:%s", (type == MBR_REC_TYPE_USER ? "user" : "group"), recname);
 -	free(recname);
--	
+ 	
  	return name;
  errout:
- 	uuid_unparse_upper(*uu, name);

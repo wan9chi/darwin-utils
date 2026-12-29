@@ -13,7 +13,7 @@
  static void dofile(void);
  static void usage(void);
  
-@@ -95,10 +89,6 @@
+@@ -95,10 +89,11 @@
  
  	(void)signal(SIGHUP, SIG_IGN);
  
@@ -21,6 +21,11 @@
 -	if (_vprocmgr_detach_from_console(0) != NULL)
 -		err(EXIT_MISC, "can't detach from console");
 -#endif
++	/*
++	 * Apple also calls _vprocmgr_detach_from_console() here, to move to the
++	 * "Background" session.  That is private and has no public equivalent.
++	 * On macOS 27.3, it had no effect that we could find.
++	 */
  	execvp(*argv, argv);
  	exit_status = (errno == ENOENT) ? EXIT_NOTFOUND : EXIT_NOEXEC;
  	err(exit_status, "%s", argv[0]);

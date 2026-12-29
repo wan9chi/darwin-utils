@@ -1,4 +1,4 @@
-"""Runs the patched cp as if on macOS 11.
+"""Runs the patched cp, date and split as if on macOS 11.
 
 A library makes the system calls behave as they do there: the kernel rejects
 AT_RESOLVE_BENEATH, and the functions macOS 13 added are reported as missing.
@@ -16,9 +16,13 @@ MACOS_11 = r"""
     #include <stdint.h>
     #include <stdio.h>
     #include <stdlib.h>
+    #include <string.h>
     #include <sys/stat.h>
     #include <unistd.h>
 
+    #ifndef AT_RESOLVE_BENEATH  /* SDKs before macOS 26 */
+    #define AT_RESOLVE_BENEATH 0x2000
+    #endif
     #define REJECT if (flags & AT_RESOLVE_BENEATH) { errno = EINVAL; return -1; }
     static int my_unlinkat(int d, const char *p, int flags) { REJECT return unlinkat(d, p, flags); }
     static int my_fchmodat(int d, const char *p, mode_t m, int flags) { REJECT return fchmodat(d, p, m, flags); }
@@ -34,18 +38,34 @@ MACOS_11 = r"""
             if (versions[i].version > 0x000b0000) return false;
         return true;
     }
+    /* Without the `::` that macOS 13 added. */
+    static int my_getopt(int argc, char *const *argv, const char *options) {
+        if (strstr(options, "::")) abort();
+        return getopt(argc, argv, options);
+    }
     static int my_mkfifoat(int d, const char *p, mode_t m) { abort(); }
     static int my_mknodat(int d, const char *p, mode_t m, dev_t v) { abort(); }
 
     __attribute__((used, section("__DATA,__interpose"))) static struct { void *new, *old; } interpose[] = {
         {my_unlinkat, unlinkat}, {my_fchmodat, fchmodat}, {my_fchownat, fchownat}, {my_fstatat, fstatat},
         {my_linkat, linkat}, {my_utimensat, utimensat}, {my_check, _availability_version_check},
-        {my_mkfifoat, mkfifoat}, {my_mknodat, mknodat},
+        {my_mkfifoat, mkfifoat}, {my_mknodat, mknodat}, {my_getopt, getopt},
     };
 """
 
 
 class OldMacosTest(ToolTest):
+    def test_optional_arguments(self):
+        env = {"DYLD_INSERT_LIBRARIES": self.build_library(MACOS_11)}
+        self.write("data.txt", "1\n2\n3\n")
+        for binary in self.each_binary():
+            result = self.run_tool(binary, "split", "-2", "data.txt", binary.parent.name, env=env)
+            self.assertEqual((result.returncode, result.stderr), (0, ""))
+            self.assertEqual((self.dir / f"{binary.parent.name}aa").read_text(), "1\n2\n")
+            for args, expected in ((["-I"], "1970-01-01\n"), (["-Ihours"], "1970-01-01T00+00:00\n")):
+                result = self.run_tool(binary, "date", "-r", "0", *args, env=env)
+                self.assertEqual(result.stdout, expected, result.stderr)
+
     def test_copies_directories(self):
         library = self.build_library(MACOS_11)
         self.write("from/sub/file.txt", "new\n")

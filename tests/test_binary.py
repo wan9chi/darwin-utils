@@ -20,8 +20,9 @@ SYSTEM_LIBRARIES = {
     "/usr/lib/libncurses.5.4.dylib",
     "/usr/lib/libz.1.dylib",
 }
-# Newer than macOS 11, so the code that calls them has to check first.
-GUARDED_IMPORTS = {"__availability_version_check", "_mkfifoat", "_mknodat"}
+# Newer than macOS 11, so the code that calls them has to check first. And what
+# that check itself imports, which depends on the version of Xcode.
+GUARDED_IMPORTS = {"__availability_version_check", "_dispatch_once_f", "_mkfifoat", "_mknodat"}
 
 # Not in the SDK's headers, but not private either: what the compiler and linker
 # use by themselves, and functions that xz documents. The SDK can link its
@@ -86,12 +87,13 @@ class BinaryTest(ToolTest):
 
     def test_picks_the_tool(self):
         for binary in self.each_binary():
-            for argv in (["/bin/echo", "hi"], ["echo", "hi"], ["anything", "echo", "hi"]):
+            for argv in (["/bin/echo", "hi"], ["echo", "hi"], [str(binary), "echo", "hi"]):
                 result = subprocess.run(argv, executable=binary, stdout=subprocess.PIPE, text=True)
                 self.assertEqual(result.stdout, "hi\n")
-            for argv in (["anything"], ["anything", "nonexistent"]):
-                result = subprocess.run(argv, executable=binary, stderr=subprocess.DEVNULL)
-                self.assertEqual(result.returncode, 127)
+            for argv in ([str(binary)], [str(binary), "nonexistent"], ["anything", "echo", "hi"]):
+                result = subprocess.run(argv, executable=binary, stdout=subprocess.PIPE,
+                                        stderr=subprocess.DEVNULL)
+                self.assertEqual((result.returncode, result.stdout), (127, b""))
 
     def test_injected_library_sees_file_access(self):
         library = self.build_library("""

@@ -6,7 +6,7 @@ macOS doesn't allow `DYLD_INSERT_LIBRARIES` for the tools in `/bin`, `/usr/bin` 
 
 ## Usage
 
-The binary runs the tool that `argv[0]` names, or else the first argument:
+The binary runs the tool that `argv[0]` names. Run under its own name, it takes the tool from the first argument:
 
 ```sh
 ln -s darwin-utils ls && ./ls -lO
@@ -15,7 +15,7 @@ ln -s darwin-utils ls && ./ls -lO
 
 `darwin-utils --list` prints the names: the tools of macOS that uutils coreutils also has, plus `awk`, `find`, `sed`, `xargs` and the `grep` family. It needs macOS 11 or later and only links libraries that are part of it.
 
-Two tools are missing. Apple's license for `arch`, the APSL, isn't permissive, and the source of `timeout` isn't in the release the others are from.
+Three tools are missing. Apple's license for `arch`, the APSL, isn't permissive. The source of `timeout` isn't in the release the others are from. `uptime` needs a library that macOS 11 doesn't have.
 
 ## Building
 
@@ -34,7 +34,7 @@ This makes `dist/<arch>-apple-darwin/darwin-utils` for both architectures. The t
 - `vendor/apple`: the commits Apple lists for one macOS release, which `vendor/apple/release.json` names.
 - `vendor/libxo`: a library of Apple's tools. Version 1.6.0 prints what macOS does; `df` in 2.x prints `%%`.
 - `vendor/xz`: only the headers of liblzma, which macOS has but its SDK doesn't.
-- `patches`: `cp.patch` makes `cp -R` work before macOS 26. The others replace private functions of macOS, which could change in any release, with public ones. A test checks that the binary only imports public ones.
+- `patches`: `cp.patch`, `date.patch` and `split.patch` make options work on older versions of macOS. `mv.patch` runs `cp` and `rm` under their own names, so that this binary can stand in for them. The others replace private functions of macOS, which could change in any release, with public ones. A test checks that the binary only imports public ones.
 - `compat`: stand-ins for private headers, and what the patches share.
 - `scripts/tools.py`: which files and flags make up each tool.
 

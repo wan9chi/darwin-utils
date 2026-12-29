@@ -105,3 +105,32 @@ class ToolsTest(ToolTest):
             self.check(binary, "unlink", "d")
             self.check(binary, "rm", "-rf", "a", "c", "e")
             self.assertEqual(os.listdir(self.dir), [])
+
+    def test_moves_directories_to_another_volume(self):
+        """mv runs /bin/cp and /bin/rm for that, which fspy replaces too."""
+        library = self.build_library(r"""
+            #include <errno.h>
+            #include <stdarg.h>
+            #include <stdio.h>
+            #include <stdlib.h>
+            #include <unistd.h>
+            static int my_rename(const char *from, const char *to) { errno = EXDEV; return -1; }
+            static int my_execl(const char *path, const char *arg0, ...) {
+                char *argv[16] = {(char *)arg0};
+                va_list ap;
+                va_start(ap, arg0);
+                for (int i = 1; i < 15 && (argv[i] = va_arg(ap, char *)) != NULL; i++) {}
+                va_end(ap);
+                return execv(getenv("REPLACEMENT"), argv);
+            }
+            __attribute__((used, section("__DATA,__interpose"))) static struct { void *new, *old; } interpose[] = {
+                {my_rename, rename}, {my_execl, execl},
+            };
+        """)
+        for binary in self.each_binary():
+            self.write("from/sub/file.txt", "x\n")
+            to = f"to-{binary.parent.name}"
+            self.check(binary, "mv", "from", to, env={
+                "DYLD_INSERT_LIBRARIES": library, "REPLACEMENT": str(binary)})
+            self.assertEqual((self.dir / to / "sub/file.txt").read_text(), "x\n")
+            self.assertFalse((self.dir / "from").exists())

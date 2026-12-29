@@ -23,9 +23,11 @@ chmod u=rwx,go=x tree/x.txt
 cksum data.txt
 comm data.txt data2.txt
 cp
+cp -Rpv tree copy
 csplit data.txt /a/
 cut -dv -f2 data.txt
 date -u -r 86400
+date -r 0 -Iminutes
 dd if=data.txt bs=1 count=3 status=none
 dirname a/b/c
 du -a tree
@@ -62,6 +64,7 @@ ls -la tree
 ls -le@ tree
 ls -lO tree
 ls -R tree
+ls -G tree
 ls -lde /Users/Shared /Library
 ls -len tree
 ls nonexistent
@@ -94,6 +97,7 @@ sha512sum data.txt
 sleep 0
 sort -k2 -r data.txt
 split -l 1 data.txt part
+split -2 data.txt part
 stat /bin/ls
 stat -x /bin/ls
 stdbuf -o0 echo hi

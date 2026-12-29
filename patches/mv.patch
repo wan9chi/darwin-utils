@@ -1,0 +1,26 @@
+--- a/mv/mv.c
++++ b/mv/mv.c
+@@ -555,7 +555,12 @@
+ 
+ 	/* Copy source to destination. */
+ 	if (!(pid = vfork())) {
+-		execl(_PATH_CP, "mv", vflg ? "-PRpv" : "-PRp", "--", from, to,
++		/*
++		 * Apple names this "mv", for the error messages.  But if fspy
++		 * replaces /bin/cp with this binary, argv[0] picks the tool: it
++		 * would run mv again and fail, with `to` already deleted.
++		 */
++		execl(_PATH_CP, "cp", vflg ? "-PRpv" : "-PRp", "--", from, to,
+ 		    (char *)NULL);
+ 		_exit(EXEC_FAILED);
+ 	}
+@@ -582,7 +587,8 @@
+ 
+ 	/* Delete the source. */
+ 	if (!(pid = vfork())) {
+-		execl(_PATH_RM, "mv", "-rf", "--", from, (char *)NULL);
++		/* Not "mv", for the same reason as cp above. */
++		execl(_PATH_RM, "rm", "-rf", "--", from, (char *)NULL);
+ 		_exit(EXEC_FAILED);
+ 	}
+ 	if (waitpid(pid, &status, 0) == -1) {
