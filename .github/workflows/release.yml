@@ -66,14 +66,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ inputs.version }}
         run: |
-          macos=$(jq -r .release vendor/apple/release.json)
           # A test checks that the binary has exactly these.
           tools=$(PYTHONPATH=scripts python3 -c 'from tools import NAMES; print(*NAMES, sep="\n")')
           cd archives
           {
-            echo "Built from the sources of $macos. Runs on macOS 11 and later."
-            echo
-            echo "$(wc -l <<< "$tools") tools:"
             echo '```'; fmt -w 80 <<< "$tools"; echo '```'
             echo "SHA-256:"
             echo '```'; sha256sum darwin-utils-*.tar.gz; echo '```'
