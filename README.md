@@ -13,9 +13,11 @@ ln -s darwin-utils ls && ./ls -lO
 ./darwin-utils ls -lO
 ```
 
-`darwin-utils --list` prints the names: the tools of macOS that uutils coreutils also has, plus `awk`, `find`, `sed`, `xargs`, `tar`, `zip`, `unzip` and the `grep` family. It needs macOS 11 or later and only links libraries that are part of it.
+`darwin-utils --list` prints the names: the tools of macOS that uutils coreutils also has, plus `awk`, `find`, `sed`, `xargs`, `rsync`, `tar`, `zip`, `unzip` and the `grep` family. It needs macOS 11 or later and only links libraries that are part of it.
 
 Three tools are missing. Apple's license for `arch`, the APSL, isn't permissive. The source of `timeout` isn't in the release the others are from. `uptime` needs a library that macOS 11 doesn't have.
+
+`rsync` runs a second `rsync`, even to copy local files. As Apple's does, it takes that one from the `PATH`.
 
 Unlike the system's, `tar` and `unzip` don't mark files as downloaded from the internet when they extract them from an archive that is.
 

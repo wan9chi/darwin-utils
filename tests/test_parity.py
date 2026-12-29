@@ -3,6 +3,7 @@
 import gzip
 import io
 import os
+import re
 import stat
 import tarfile
 import unittest
@@ -91,6 +92,19 @@ readlink -f tree/../data.txt
 realpath tree/../data.txt
 rm -v tree/x.txt
 rmdir tree
+rsync -ai tree/ copy
+rsync -aiz tree data.txt copy
+rsync -rni --delete --exclude sub tree/ .
+rsync -acR --delete --out-format %i,%n,%l,%M tree/sub/y.txt copy
+rsync -ab --suffix .old --inplace data2.txt data.txt
+rsync -am --include=y.txt --include=*/ --exclude=* . copy
+rsync --list-only -r tree
+rsync -aE --link-dest=../tree tree/ copy
+rsync -a --chmod=u=rwx,go=x --partial --size-only tree copy
+rsync -q nonexistent copy
+rsync --nonexistent
+rsync --version
+rsync --help
 sed -n $p data.txt
 sed --help
 seq -s, 1 5
@@ -257,6 +271,8 @@ class ParityTest(ToolTest):
         stdout, stderr = result.stdout, result.stderr
         for varying in [str(directory), *inodes]:
             stdout, stderr = stdout.replace(varying, "*"), stderr.replace(varying, "*")
+        # rsync's messages have its process ID.
+        stdout, stderr = (re.sub(r"\brsync\(\d+\)", "rsync(*)", s) for s in (stdout, stderr))
         return result.returncode, stdout, stderr, after
 
     def test_commands(self):

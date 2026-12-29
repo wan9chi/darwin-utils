@@ -65,11 +65,22 @@ class ToolTest(unittest.TestCase):
 
         A `binary` of None runs the system's own tool.
         """
+        env = {**ENV, **(env or {})}
+        if binary and argv[0] == "rsync":
+            # It runs another rsync from the PATH, which fspy replaces too.
+            env["PATH"] = f"{self.link_rsync(binary)}:{env['PATH']}"
         argv = [system_path(argv[0]) or f"/usr/bin/{argv[0]}", *argv[1:]]
         return subprocess.run(
             argv, executable=binary or argv[0], cwd=cwd or self.dir, input=input,
-            env={**ENV, **(env or {})}, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
             text=True, errors="replace", timeout=30, **kwargs)
+
+    def link_rsync(self, binary):
+        """A directory that has the binary as rsync."""
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        os.symlink(binary, Path(tmp.name, "rsync"))
+        return tmp.name
 
     def each_binary(self):
         for binary in BINARIES:

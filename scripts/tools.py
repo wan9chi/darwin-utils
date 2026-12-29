@@ -195,6 +195,29 @@ TOOLS = dict(
             ),
         ),
         (
+            # Not the project's other directory, rsync, which is under the GPL.
+            "rsync",
+            Tool(
+                dir=APPLE / "rsync" / "openrsync",
+                sources=(
+                    "batch.c blocks.c cleanup.c client.c compats.c copy.c daemon.c daemon_cfg.c"
+                    " daemon_misc.c downloader.c fargs.c flist.c fmap.c hardlinks.c hash.c ids.c io.c"
+                    " log.c main.c misc.c mkpath.c mktemp.c platform.c receiver.c rmatch.c rules.c"
+                    " sender.c server.c session.c socket.c strmode.c symlinks.c uploader.c"
+                    # An old zlib, changed for rsync's protocol.
+                    " zlib/adler32.c zlib/compress.c zlib/crc32.c zlib/deflate.c zlib/inffast.c"
+                    " zlib/inflate.c zlib/inftrees.c zlib/trees.c zlib/zutil.c"
+                ).split(),
+                names=["rsync"],
+                # First, because rsync's md4.h includes another <md4.h>.
+                flags=[
+                    f"-I{ROOT / 'compat'}",
+                    _include("mknodat.h"),
+                    _include("resolve_beneath.h"),
+                ],
+            ),
+        ),
+        (
             "tar",
             Tool(
                 dir=APPLE / "libarchive" / "libarchive",

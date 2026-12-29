@@ -29,6 +29,7 @@ MACOS_11 = r"""
     static int my_fchownat(int d, const char *p, uid_t u, gid_t g, int flags) { REJECT return fchownat(d, p, u, g, flags); }
     static int my_fstatat(int d, const char *p, struct stat *s, int flags) { REJECT return fstatat(d, p, s, flags); }
     static int my_linkat(int d, const char *p, int e, const char *q, int flags) { REJECT return linkat(d, p, e, q, flags); }
+    static int my_faccessat(int d, const char *p, int mode, int flags) { REJECT return faccessat(d, p, mode, flags); }
     static int my_utimensat(int d, const char *p, const struct timespec t[2], int flags) { REJECT return utimensat(d, p, t, flags); }
 
     struct version { uint32_t platform, version; };
@@ -48,7 +49,7 @@ MACOS_11 = r"""
 
     __attribute__((used, section("__DATA,__interpose"))) static struct { void *new, *old; } interpose[] = {
         {my_unlinkat, unlinkat}, {my_fchmodat, fchmodat}, {my_fchownat, fchownat}, {my_fstatat, fstatat},
-        {my_linkat, linkat}, {my_utimensat, utimensat}, {my_check, _availability_version_check},
+        {my_linkat, linkat}, {my_faccessat, faccessat}, {my_utimensat, utimensat}, {my_check, _availability_version_check},
         {my_mkfifoat, mkfifoat}, {my_mknodat, mknodat}, {my_getopt, getopt},
     };
 """
@@ -119,3 +120,26 @@ class OldMacosTest(ToolTest):
                 self.assertEqual(os.readlink(to / "in/link"), "sub/file.txt")
                 fifo = os.lstat(to / "in/sub/fifo").st_mode
                 self.assertEqual((stat.S_ISFIFO(fifo), stat.S_IMODE(fifo)), (True, 0o640))
+
+    def test_syncs_directories(self):
+        library = self.build_library(MACOS_11)
+        self.write("in/sub/file.txt", "new\n")
+        os.symlink("sub/file.txt", self.dir / "in/link")
+        os.mkfifo(self.dir / "in/sub/fifo", 0o640)
+        for binary in self.each_binary():
+            to = self.dir / binary.parent.name
+            self.write("in/a/b/c/file.txt", "1")
+            for option in ("-a", "-aI"):
+                result = self.run_tool(binary, "rsync", option, "in/", str(to),
+                                       env={"DYLD_INSERT_LIBRARIES": library})
+                self.assertEqual((result.returncode, result.stderr), (0, ""))
+                self.assertEqual((to / "sub/file.txt").read_text(), "new\n")
+                self.assertEqual(os.readlink(to / "link"), "sub/file.txt")
+                fifo = os.lstat(to / "sub/fifo").st_mode
+                self.assertEqual((stat.S_ISFIFO(fifo), stat.S_IMODE(fifo)), (True, 0o640))
+            self.write("in/a/b/c/file.txt", "22")
+            result = self.run_tool(binary, "rsync", "-ab", f"--backup-dir={to}-old/x", "in/", str(to),
+                                   env={"DYLD_INSERT_LIBRARIES": library})
+            self.assertEqual((result.returncode, result.stderr), (0, ""))
+            self.assertEqual((to / "a/b/c/file.txt").read_text(), "22")
+            self.assertEqual((self.dir / f"{to.name}-old/x/a/b/c/file.txt").read_text(), "1")

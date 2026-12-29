@@ -34,6 +34,10 @@
       "tag": "misc_cmds-45",
       "commit": "aeb838800e90bbf8e9d1262ec8a17bc99ee6a30f"
     },
+    "rsync": {
+      "tag": "rsync-184",
+      "commit": "13eacd7e9a204b236310dab23682f6354ecc69bd"
+    },
     "shell_cmds": {
       "tag": "shell_cmds-329",
       "commit": "298787009e5432c5e4c378a077f98267077e3495"

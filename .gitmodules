@@ -30,6 +30,10 @@
 	path = vendor/apple/misc_cmds
 	url = https://github.com/apple-oss-distributions/misc_cmds
 	shallow = true
+[submodule "apple/rsync"]
+	path = vendor/apple/rsync
+	url = https://github.com/apple-oss-distributions/rsync
+	shallow = true
 [submodule "apple/shell_cmds"]
 	path = vendor/apple/shell_cmds
 	url = https://github.com/apple-oss-distributions/shell_cmds

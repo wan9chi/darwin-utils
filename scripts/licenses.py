@@ -25,6 +25,7 @@ PERMISSIVE = (
     r"|you may do whatever you want with this file"
     r"|can be used freely for any purpose"
     r"|cc0 1\.0 universal"  # or OpenSSL's or Apache 2.0, at our choice
+    r"|see copyright notice in zlib\.h"
     r"|the info-zip license also may be found at"  # the project's LICENSE
 )
 # The advertising clause of the 4-clause BSD license. Berkeley withdrew its own
@@ -35,6 +36,7 @@ ADVERTISING = r"must display the following acknowledge?ment:(.{0,120})"
 LESS = "part of less, under less/LICENSE"
 LIBARCHIVE = "part of libarchive, under its COPYING"
 BSD = "Apple lists the tool as BSD-licensed in its .plist.part"
+ZLIB = "part of zlib, under zlib.h's license"
 UNLICENSED = {
     "vendor/apple/awk/src/proctab.c": "generated from awk's sources, under awk's LICENSE",
     "vendor/apple/file_cmds/cksum/crc32.c": BSD,
@@ -52,6 +54,11 @@ UNLICENSED = {
     "vendor/apple/libarchive/libarchive/libarchive/archive_hooks.h": LIBARCHIVE,
     "vendor/apple/libarchive/libarchive/libarchive/archive_mac.h": LIBARCHIVE,
     "vendor/apple/libarchive/libarchive/libarchive/archive_write_set_format_cpio.c": LIBARCHIVE,
+    "vendor/apple/rsync/openrsync/hardlinks.c": "empty",
+    "vendor/apple/rsync/openrsync/platform.c": "Apple lists openrsync as ISC-licensed in rsync.plist",
+    "vendor/apple/rsync/openrsync/zlib/crc32.h": ZLIB,
+    "vendor/apple/rsync/openrsync/zlib/inffixed.h": ZLIB,
+    "vendor/apple/rsync/openrsync/zlib/trees.h": ZLIB,
     "vendor/apple/text_cmds/bintrans/bintrans.h": BSD,
     "vendor/apple/text_cmds/sort/commoncrypto.h": BSD,
 }
@@ -113,6 +120,7 @@ def notices(paths):
         "vendor/apple/awk/src/LICENSE",
         "vendor/apple/less/less/LICENSE",
         "vendor/apple/libarchive/libarchive/COPYING",
+        "vendor/apple/rsync/openrsync/LICENSE.md",
         "vendor/apple/zip/unzip/unzip60/LICENSE",
         "vendor/apple/zip/zip/zip30/LICENSE",
         "vendor/libxo/Copyright",

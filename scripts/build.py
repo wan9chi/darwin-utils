@@ -21,7 +21,7 @@ BUILD = ROOT / "build"
 DIST = ROOT / "dist"
 MACOS_MIN = "11.0"
 ARCHS = ["arm64", "x86_64"]
-LIBRARIES = ["-lncurses", "-lz", "-lbz2", "-llzma", "-lxml2", "-liconv", "-lc++"]
+LIBRARIES = ["-lncurses", "-lz", "-lbz2", "-llzma", "-lxml2", "-liconv", "-lresolv", "-lc++"]
 
 COMPILE_FLAGS = [
     "-Os",

@@ -18,6 +18,7 @@ SYSTEM_LIBRARIES = {
     "/usr/lib/libiconv.2.dylib",
     "/usr/lib/liblzma.5.dylib",
     "/usr/lib/libncurses.5.4.dylib",
+    "/usr/lib/libresolv.9.dylib",
     "/usr/lib/libxml2.2.dylib",
     "/usr/lib/libz.1.dylib",
 }
@@ -121,6 +122,7 @@ class BinaryTest(ToolTest):
             ["cat", "in/data.txt"], ["grep", "-r", "x", "in"], ["sed", "-n", "p", "in/data.txt"],
             ["awk", "1", "in/data.txt"], ["sort", "in/data.txt"], ["head", "in/data.txt"],
             ["cp", "in/data.txt", "copy.txt"], ["sha256sum", "in/data.txt"], ["wc", "in/data.txt"],
+            ["tar", "-cf", "data.tar", "in"], ["zip", "-qr", "data.zip", "in"], ["rsync", "-aI", "in", "to"],
         ]
         for binary in self.each_binary():
             for command in commands:

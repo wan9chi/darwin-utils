@@ -167,6 +167,21 @@ class ToolsTest(ToolTest):
                 stdout=subprocess.PIPE, timeout=30)
             self.assertEqual(result.stdout, b"1234\n")
 
+    def test_syncs_through_a_remote_shell(self):
+        path = self.write("in/a.txt", "a\n" * 100)
+        subprocess.run(["xattr", "-w", "user.test", "value", path], check=True)
+        # Drops the host, and runs the command here.
+        shell = self.write("shell", '#!/bin/sh\nshift\nexec "$@"\n')
+        shell.chmod(0o755)
+        for binary in self.each_binary():
+            name = binary.parent.name
+            for source, target in (("in/", f"host:{self.dir}/{name}"), (f"host:{self.dir}/{name}/", f"{name}2")):
+                self.check(binary, "rsync", "-aEz", "-e", str(shell), source, target)
+            self.assertEqual((self.dir / f"{name}2/a.txt").read_text(), "a\n" * 100)
+            value = subprocess.run(["xattr", "-p", "user.test", self.dir / f"{name}2/a.txt"],
+                                   check=True, stdout=subprocess.PIPE).stdout
+            self.assertEqual(value, b"value\n")
+
     def test_moves_directories_to_another_volume(self):
         """mv runs /bin/cp and /bin/rm for that, which fspy replaces too."""
         library = self.build_library(r"""
