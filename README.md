@@ -4,15 +4,13 @@ macOS's own command line tools, such as `ls`, `cp`, `grep`, `sed`, `find` and `t
 
 ## Why
 
-[Vite Task](https://github.com/voidzero-dev/vite-task), the task runner behind `vp run` in [Vite+](https://viteplus.dev), caches tasks by tracking the files they read and write. On macOS, it does this by injecting a library into every program a task runs, and macOS doesn't allow that for the programs it ships.
+[Vite Task](https://github.com/voidzero-dev/vite-task), the task runner behind `vp run` in [Vite+](https://viteplus.dev), caches tasks by tracking the files they read and write. On macOS, it does this by using `DYLD_INSERT_LIBRARIES` to inject a library into every program a task runs, and macOS doesn't allow that for the programs it ships.
 
-Without tracking, a cached task such as `grep -r TODO src` could replay a stale result after a file in `src` changed, and a cache hit wouldn't restore the files that `cp` or `tar` wrote.
-
-So Vite Task runs darwin-utils in place of the system's tools. It can be tracked, and because it's built from Apple's sources, commands behave as they do outside `vp run`. Other implementations, such as GNU's, take different options: `stat -f %z file` works with macOS's `stat`, but not with theirs.
+So Vite Task runs darwin-utils in place of the system's tools. It can be tracked, and because it's built from Apple's sources, commands behave as they do outside `vp run`.
 
 The shells, `sh` and `bash`, come from [oils-for-unix-build](https://github.com/wan9chi/oils-for-unix-build).
 
-If you use Vite Task, you don't need to install this: it's built in. It can also be useful to other programs that inject a library with `DYLD_INSERT_LIBRARIES`.
+If you use Vite Task, you don't need to install this: it's built in. It can also be useful to other programs that inject libraries this way.
 
 ## Usage
 
@@ -36,13 +34,6 @@ To check that an archive was built by this repository's workflow:
 ```sh
 gh attestation verify darwin-utils-0.3.0-arm64.tar.gz --repo wan9chi/darwin-utils
 ```
-
-### Differences from macOS
-
-- `arch`, `timeout` and `uptime` are missing.
-- `tar` and `unzip` don't mark files as downloaded from the internet when they extract them from an archive that is.
-
-`rsync` runs a second `rsync`, even to copy local files. As Apple's does, it takes that one from the `PATH`.
 
 ## Development
 
