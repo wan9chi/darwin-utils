@@ -1,35 +1,41 @@
 # darwin-utils
 
-macOS's own command line tools, such as `ls`, `cp`, `grep`, `sed`, `find` and `tar`, built from [Apple's open source releases](https://github.com/apple-oss-distributions) into one binary.
+macOS's command line tools (`ls`, `cp`, `grep`, `sed`, `find`, `tar` and so on) in one binary, built from [Apple's open source releases](https://github.com/apple-oss-distributions).
 
 ## Why
 
-[Vite Task](https://github.com/voidzero-dev/vite-task), the task runner behind `vp run` in [Vite+](https://viteplus.dev), caches tasks by tracking the files they read and write. On macOS, it does this by using `DYLD_INSERT_LIBRARIES` to inject a library into every program a task runs, and macOS doesn't allow that for the programs it ships.
+We made this for [Vite Task](https://github.com/voidzero-dev/vite-task), the task runner behind `vp run` in [Vite+](https://viteplus.dev).
 
-So Vite Task runs darwin-utils in place of the system's tools. It can be tracked, and because it's built from Apple's sources, commands behave as they do outside `vp run`.
+To cache a task, Vite Task needs to know which files it reads and writes. On macOS, it finds out by injecting a library into the task's processes with `DYLD_INSERT_LIBRARIES`. macOS ignores that variable for the tools it ships, so Vite Task can't see what they do.
 
-The shells, `sh` and `bash`, come from [oils-for-unix-build](https://github.com/wan9chi/oils-for-unix-build).
+Vite Task runs the tools in this binary instead. They come from Apple's source code, so they work like the ones on your Mac.
 
-If you use Vite Task, you don't need to install this: it's built in. It can also be useful to other programs that inject libraries this way.
+`sh` and `bash` are not included. Vite Task gets those from [oils-for-unix-build](https://github.com/wan9chi/oils-for-unix-build).
 
 ## Usage
 
-Download the archive for your architecture, `arm64` or `x86_64`, from [Releases](https://github.com/wan9chi/darwin-utils/releases). The binary needs macOS 11 or later, and nothing else.
+Vite Task already includes this binary. To use it on its own, download it from [Releases](https://github.com/wan9chi/darwin-utils/releases). It runs on macOS 11 and later.
 
-Pass it the name of a tool, or run it through a link with that name:
+Put the tool's name first:
 
 ```sh
 ./darwin-utils ls -lO
-ln -s darwin-utils ls && ./ls -lO
 ```
 
-To list the tools it has:
+Or make a link named after the tool:
+
+```sh
+ln -s darwin-utils ls
+./ls -lO
+```
+
+List all the tools:
 
 ```sh
 ./darwin-utils --list
 ```
 
-To check that an archive was built by this repository's workflow:
+Check that a download was built by this repository:
 
 ```sh
 gh attestation verify darwin-utils-0.3.0-arm64.tar.gz --repo wan9chi/darwin-utils
@@ -37,7 +43,7 @@ gh attestation verify darwin-utils-0.3.0-arm64.tar.gz --repo wan9chi/darwin-util
 
 ## Development
 
-Building needs macOS 26 or later, with Xcode or its command line tools:
+You need macOS 26 or later, and Xcode or its command line tools.
 
 ```sh
 git submodule update --init
@@ -45,18 +51,18 @@ python3 scripts/build.py
 python3 -m unittest discover -s tests
 ```
 
-This makes `dist/<arch>/darwin-utils` for both architectures, and compares the tools with the system's.
+The binaries are in `dist/<arch>/darwin-utils`. The tests compare them with the tools on your Mac.
 
-To move to the sources of a newer macOS release, use its tag in [distribution-macOS](https://github.com/apple-oss-distributions/distribution-macOS/tags):
+To update Apple's sources, pick a tag from [distribution-macOS](https://github.com/apple-oss-distributions/distribution-macOS/tags):
 
 ```sh
 python3 scripts/apple_release.py update macos-265
 ```
 
-To release, run the [Release workflow](https://github.com/wan9chi/darwin-utils/actions/workflows/release.yml) with a version such as `0.1.0`. The versions are our own, not those of macOS.
+To publish a release, run the [Release workflow](https://github.com/wan9chi/darwin-utils/actions/workflows/release.yml) with a new version number, such as `0.1.0`. It doesn't need to match a macOS version.
 
 ## License
 
-This repository's own code is under the [MIT license](LICENSE). The tools and libraries keep theirs, and the patches have the license of the file they change.
+Our own code is under the [MIT license](LICENSE). Apple's tools and the other libraries keep their own licenses, which are all permissive. A patch has the same license as the file it changes.
 
-Everything in the binary has a permissive license. The notices are in `THIRD_PARTY_NOTICES.txt`, next to the binary in each archive.
+Each download includes the full notices in `THIRD_PARTY_NOTICES.txt`.
