@@ -6,7 +6,7 @@ macOS's command line tools (`ls`, `cp`, `grep`, `sed`, `find`, `tar` and so on) 
 
 We made this for [Vite Task](https://github.com/voidzero-dev/vite-task), the task runner behind `vp run` in [Vite+](https://viteplus.dev).
 
-To cache a task, Vite Task needs to know which files it reads and writes. On macOS, it finds out by injecting a library into the task's processes with `DYLD_INSERT_LIBRARIES`. macOS ignores that variable for the tools it ships, so Vite Task can't see what they do.
+To cache a task, Vite Task needs to know which files it reads and writes. On macOS, it finds out by injecting a library into the task's processes with `DYLD_INSERT_LIBRARIES`. But macOS ignores that variable for programs in system folders, such as `/bin/ls` and `/usr/bin/grep`, so Vite Task can't see which files they use.
 
 Vite Task runs the tools in this binary instead. They come from Apple's source code, so they work like the ones on your Mac.
 
@@ -33,12 +33,6 @@ List all the tools:
 
 ```sh
 ./darwin-utils --list
-```
-
-Check that a download was built by this repository:
-
-```sh
-gh attestation verify darwin-utils-0.3.0-arm64.tar.gz --repo wan9chi/darwin-utils
 ```
 
 ## Development
