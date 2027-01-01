@@ -8,7 +8,7 @@ We made this for [Vite Task](https://github.com/voidzero-dev/vite-task), the tas
 
 To cache a task, Vite Task needs to know which files it reads and writes. On macOS, it finds out by injecting a library into the task's processes with `DYLD_INSERT_LIBRARIES`. But this doesn't work for programs that come with macOS, such as `/bin/ls` and `/usr/bin/grep`, so Vite Task can't see which files they use.
 
-Vite Task runs the tools in this binary instead. They come from Apple's source code, so they work like the ones on your Mac.
+So when a task runs one of these tools, Vite Task swaps in the one from this binary on the fly. If you use Vite Task, you don't have to do anything: keep writing `ls`, `grep` or `/bin/ls` in your tasks as usual. The tools are built from Apple's source code, so they work like the ones on your Mac.
 
 `sh` and `bash` are not included. Vite Task gets those from [oils-for-unix-build](https://github.com/wan9chi/oils-for-unix-build).
 
