@@ -63,6 +63,6 @@ To publish a release, run the [Release workflow](https://github.com/wan9chi/darw
 
 ## License
 
-Our own code is under the [MIT license](LICENSE). Apple's tools and the other libraries keep their own licenses, which are all permissive. A patch has the same license as the file it changes.
+Our own code is under the [MIT license](LICENSE). Apple's tools and the other libraries keep their own licenses. A patch has the same license as the file it changes.
 
-Each download includes the full notices in `THIRD_PARTY_NOTICES.txt`.
+Everything that goes into the binary has a permissive license. Each download includes the full notices in `THIRD_PARTY_NOTICES.txt`.
