@@ -182,6 +182,7 @@ unlink data.txt
 unzip -o data.zip
 unzip data.zip d/* -d new
 unzip -l data.zip
+unzip -l data.zip *.t?t -x [!d]*
 unzip -p data.zip d/x.txt
 unzip -t data.zip
 unzip -Z data.zip

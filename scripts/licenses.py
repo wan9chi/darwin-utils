@@ -11,6 +11,8 @@ FORBIDDEN = {
     "CDDL": r"common development and distribution",
     "EPL/CPL": r"eclipse public|common public license",
     "MPL": r"mozilla public",
+    "no commercial use": r"sold for (a )?profit|non-?commercial|personal use only",
+    "CC BY-SA": r"cc[ -]by-sa|attribution-share-?alike",
 }
 PERMISSIVE = (
     r"redistribution and use (in source|of this code, in source or binary forms)"
@@ -65,11 +67,17 @@ UNLICENSED = {
 
 
 def comment_text(path):
-    """The comments at the top of a file, or None if they name no license."""
-    text = path.read_text(errors="replace")[:20000]
-    blocks = re.findall(r"/\*.*?\*/|(?:^[ \t]*//.*\n)+", text, re.S | re.M)
+    """The comments of a file that could be about its license.
+
+    All of them, because some files have code from elsewhere further down.
+    """
+    text = path.read_text(errors="replace")
+    # Strings are only matched to skip a `/*` in them.
+    blocks = re.findall(
+        r"""/\*.*?\*/|(?:^[ \t]*//[^\n]*\n)+|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'""",
+        text, re.S | re.M)
     wanted = re.compile(r"copyright|licen[sc]e|public domain|permission", re.I)
-    return [_strip(b) for b in blocks if wanted.search(b)]
+    return [_strip(b) for b in blocks if b[0] not in "\"'" and wanted.search(b)]
 
 
 def _strip(block):
@@ -85,16 +93,15 @@ def problem(path):
     """Why a file's license isn't acceptable, or None."""
     flat = re.sub(r"\s+", " ", "\n".join(comment_text(path))).lower()
     # Bison's exception lets its output be used under any terms.
-    if "special exception" in flat and "bison" in flat:
-        return None
+    bison = "special exception" in flat and "bison" in flat
     dual = "less license" in flat
     for name, pattern in FORBIDDEN.items():
-        if re.search(pattern, flat) and not (name == "GPL" and dual):
+        if re.search(pattern, flat) and not (name == "GPL" and (dual or bison)):
             return name
     for match in re.finditer(ADVERTISING, flat):
         if "university of california" not in match.group(1):
             return "an advertising clause that isn't Berkeley's"
-    if not re.search(PERMISSIVE, flat):
+    if not bison and not re.search(PERMISSIVE, flat):
         return None if key(path) in UNLICENSED else "no known license"
     return None
 

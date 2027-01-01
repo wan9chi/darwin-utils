@@ -62,4 +62,4 @@ gh attestation verify darwin-utils-0.1.1-arm64.tar.gz --repo wan9chi/darwin-util
 
 This repository's own code is under the [MIT license](LICENSE). The tools and libraries keep theirs, and the patches have the license of the file they change.
 
-Everything in the binary has a permissive license. `scripts/build.py` checks each file it compiles, fails on any other license, and puts the notices in `THIRD_PARTY_NOTICES.txt` next to the binary.
+Everything in the binary has a permissive license. `scripts/build.py` checks each file it compiles, fails on any other license, and puts the notices in `THIRD_PARTY_NOTICES.txt` next to the binary. `unzip` has our own `compat/unzip_match.c` because part of the original isn't allowed to be sold.

@@ -18,6 +18,7 @@ APPLE = VENDOR / "apple"
 @dataclass
 class Tool:
     dir: Path
+    # Relative to `dir`, or the absolute path of a file of ours.
     sources: List[str]
     names: List[str]
     flags: List[str] = field(default_factory=list)
@@ -273,9 +274,11 @@ TOOLS = dict(
                 dir=APPLE / "zip" / "unzip" / "unzip60",
                 sources=(
                     "unzip.c crc32.c crypt.c envargs.c explode.c extract.c fileio.c globals.c"
-                    " inflate.c list.c match.c process.c ttyio.c ubz2err.c unreduce.c unshrink.c"
+                    " inflate.c list.c process.c ttyio.c ubz2err.c unreduce.c unshrink.c"
                     " zipinfo.c unix/unix.c"
-                ).split(),
+                ).split()
+                # In place of match.c, part of which may not be sold.
+                + [str(ROOT / "compat" / "unzip_match.c")],
                 names=["unzip", "zipinfo"],
                 flags=[
                     "-DUNIX",

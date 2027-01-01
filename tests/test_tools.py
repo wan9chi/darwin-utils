@@ -131,6 +131,26 @@ class ToolsTest(ToolTest):
             self.assertEqual((self.dir / binary.parent.name / "in/a.txt").read_text(), "a\n" * 100)
             self.assertEqual(os.readlink(self.dir / binary.parent.name / "in/link"), "a.txt")
 
+    def test_unzip_patterns(self):
+        names = ["a.txt", "b.TXT", "d/c.txt", "d/x-y", "d/z[1]"]
+        with zipfile.ZipFile(self.dir / "in.zip", "w") as archive:
+            for name in names:
+                archive.writestr(name, "")
+        for binary in self.each_binary():
+            for patterns, expected in {
+                ("*.txt",): ["a.txt", "d/c.txt"],
+                ("-C", "*.txt"): ["a.txt", "b.TXT", "d/c.txt"],
+                ("?.*",): ["a.txt", "b.TXT"],
+                ("[!a-c]*",): ["d/c.txt", "d/x-y", "d/z[1]"],
+                ("d/[x-z]*",): ["d/x-y", "d/z[1]"],
+                ("d/z\\[1\\]",): ["d/z[1]"],
+                ("*", "-x", "d/*"): ["a.txt", "b.TXT"],
+            }.items():
+                options = [p for p in patterns if p == "-C"]
+                rest = [p for p in patterns if p != "-C"]
+                self.check(binary, "unzip", "-Z1", *options, "in.zip", *rest,
+                           stdout="".join(f"{name}\n" for name in expected))
+
     def test_archives_tar(self):
         path = self.write("in/a.txt", "a\n" * 100)
         self.write("plain/a.txt", "a\n")
